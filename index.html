@@ -159,6 +159,20 @@ details.log .chat{padding-top:10px}
 @keyframes breath{50%{transform:translateY(1.2px)}}
 @media (prefers-reduced-motion:reduce){.chr .breath{animation:none}}
 .checks li.part::before{content:"◐";color:var(--lit)}
+.coach{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--lit);border-radius:12px;padding:18px 20px;margin:10px 0 8px}
+.coach p{margin:0 0 10px;max-width:68ch}
+.coach p:last-child{margin-bottom:0}
+.muted{color:var(--muted)}
+.small{font-size:.9rem}
+.fix{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+.fix p{margin:4px 0}
+.fix q{font-style:italic}
+.fix .tag{display:inline-block;font-size:.78rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-bottom:4px}
+.why{color:var(--muted);font-size:.95rem}
+.coachline{margin:8px 0 4px}
+.phrases li{margin-bottom:6px}
+.hint{margin:10px 2px 0;color:var(--muted);font-size:.95rem}
+.ghost.small{padding:9px 14px;font-size:.95rem}
 .ed-card{display:grid;grid-template-columns:180px 1fr;gap:22px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:18px;margin-bottom:18px}
 .ed-prev{background:var(--paper);border-radius:10px;aspect-ratio:200/260;overflow:hidden}
 .ed-prev svg{width:100%;height:100%;display:block}
@@ -395,14 +409,235 @@ const SCENARIOS = [
       model:"To confirm: delivery moves to 17 March. Your team tests the billing integration, and our team tests the rest. We send the test cases by Friday, and I will email you this summary today. Thank you." }
    ]}
 ];
-const PASS = 90;
+const PASS = 85;
+
+/* =========================================================
+   CONVERSATION BANK
+   What each character knows, so they can answer learners'
+   questions. Each intent is [pattern, answer]. Add your own.
+   "easy" = the same questions in simpler words (used when a
+   learner asks to repeat or presses "Simpler words").
+   ========================================================= */
+const CONVO = {
+ 1:{ back:"Anyway!", invite:"I’ve really enjoyed this chat! Is there anything else you’d like to ask me?",
+   info:{intro:"I’m Priya, a UI developer on your team.", from:"I’m from Pune originally, but I’ve lived here for five years now.", tenure:"About two years now. Time flies!", job:"I build the screens for our web app, mostly in React.", hobby:"I sing in a choir, and I love trying new cafés on weekends."},
+   unknown:["Hmm, good question! I’m not sure, but Arjun would know.","Oh, I don’t know that one. Let’s ask Arjun after lunch.","Good question! I’ll find out and tell you."],
+   extra:["By the way, have you tried the filter coffee here? It’s surprisingly good.","Do you prefer working from the office or from home?","Have you met anyone else from the team yet?"],
+   easy:["How is your first day?","Where are you from? What was your job before?","What work will you do in our team?","What do you like to do in your free time?","Can you find places in the office easily?","Do you want to have lunch with us today?","Do you want to ask me anything?"],
+   mine:{0:"I’m good, thanks! Busy Monday, as always.",1:"I’m from Pune. Before this, I worked at a design agency.",2:"I’m on the same module, building the screens.",3:"I sing in a choir, and I love trying new cafés.",4:"Ha, it took me a whole month to find the quiet rooms!"},
+   intents:[
+    [/\blunch\b|canteen|\bfood\b|\beat\b/i,"The canteen is good! Try the dosa on Tuesdays. We usually eat at one o’clock."],
+    [/coffee|\btea\b/i,"The filter coffee machine near the window is the best one on this floor."],
+    [/(office|work|working) (timings?|hours)|what time (do|does|should)|when (do|does) (everyone|people|the team|we) (come|start|leave)/i,"Most of us come in around 9:30 and leave by 6:30. Stand-up is at 10."],
+    [/laptop|wi-?fi|internet|password|access|id card|it (team|support|help)/i,"For laptop, Wi-Fi or access issues, raise a ticket on the IT portal. They usually fix it the same day."],
+    [/tips?\b|advice|suggest|first week|wish someone/i,"Ask lots of questions, and don’t try to learn everything in the first week. Nobody expects that!"],
+    [/where (is|are|can i find)|washroom|restroom|toilet|meeting room|quiet|call room|library|parking/i,"The meeting rooms and quiet call rooms are on the third floor, next to the library. Washrooms are near the lifts."],
+    [/\bleave\b|holiday|vacation|time off/i,"You can apply for leave on the HR portal. Just tell Arjun a few days before."],
+    [/work from home|\bwfh\b|remote|hybrid/i,"We work from the office three days a week and from home two days."],
+    [/\bteam\b|colleague|\bpeople\b|arjun|manager|\blead\b/i,"Everyone’s friendly. Arjun, our team lead, is very approachable, so don’t hesitate to ask him things."]
+   ],
+   phrases:["Nice to meet you. I’m … and I’ve just joined the team.","What about you? How long have you been here?","That sounds interesting. Tell me more!","I’d love to, thank you for asking.","Do you have any tips for my first week?"] },
+ 2:{ back:"Now, back to you.", invite:"Before we finish, do you have any questions for me or the team?",
+   info:{intro:"I’m Arjun, the team lead.", from:"I’m from Delhi.", tenure:"Six years here, and three as team lead.", job:"I lead this team and manage the payments module.", hobby:"I play cricket on Sundays."},
+   unknown:["Good question. Let’s talk about that in our one-on-one.","I’ll check and get back to you on that.","Good question. Priya can help you with that one."],
+   extra:["We also have a team lunch every Friday. I hope you’ll join.","Do you have any questions about our tools or processes?"],
+   easy:["Please tell the team about yourself: your name, your past work, and your new role.","What was your last job? What did you learn there?","What are you good at? Give one example.","Tell us about one difficult time at work. What did you do? What happened in the end?","What do you want to learn here?","How do you like to get feedback? On chat, by email, or face to face?","How can the team help you this month?"],
+   mine:{4:"Me? This year I’m learning cloud architecture.",5:"I like quick one-on-ones too. They save time."},
+   intents:[
+    [/what (will|would|should|do) i (be )?(work|working|do)|my (first )?(task|project|work)|which (project|module)/i,"You’ll start by testing the refund flow, and then move to the main payments module."],
+    [/how many (people|members)|who (is|are) (in )?(the|our) team|team members|who all/i,"We’re six people: two developers, two testers, a designer, and me."],
+    [/working hours|office (hours|timings?)|core hours/i,"Core hours are 10 to 5. Outside that, manage your time as you need."],
+    [/stand-?up|daily (meeting|call)|what time/i,"Stand-up is every day at 10. It takes fifteen minutes."],
+    [/\btools?\b|jira|software|which (app|platform)/i,"We use Jira for tasks, Teams for chat, and Confluence for documentation."],
+    [/training|\bcourses?\b|certification|mentor|buddy|\blearn\b/i,"We have a learning budget, and Priya will be your buddy for the first two weeks."],
+    [/expect|first month|goals?|targets?/i,"In your first month, learn the system and fix two small bugs. No pressure beyond that."],
+    [/feedback|one-?on-?one|1:1|appraisal|review/i,"We do one-on-ones every two weeks, and I’ll give you quick feedback in between."],
+    [/work from home|\bwfh\b|remote|hybrid/i,"After your first month, you can work from home two days a week."]
+   ],
+   phrases:["Good morning, everyone. I’m …, and I’ve joined as a …","Before this, I worked at … for … years.","One of my strengths is … For example, …","I’d like to get better at …","Thank you all for the warm welcome."] },
+ 3:{ back:"Now, back to my question.", invite:"Okay. Is there anything else you want to discuss before you go?",
+   info:{intro:"I’m Meera Iyer, the project manager for this client.", from:"Chennai.", tenure:"Eight years now.", job:"I manage delivery for three client projects, including this one.", hobby:"When I have free time, I run. Not much free time this week, though."},
+   unknown:["I’ll check that and let you know.","Good question. Let me find out and reply on email.","I don’t know yet. I’ll come back to you."],
+   extra:["Is anything else blocking you right now that I should know about?","Apart from this, how are you finding the workload?"],
+   easy:["How much of the login module is finished? Is it late?","Why is it late?","On which day will it be finished?","Can we miss the Friday demo? What is your backup plan?","Next time, what will you do to avoid this delay?","How and how often will you update me?","What help do you need from me?"],
+   intents:[
+    [/(demo|meeting) (time|timing)|what time is the demo|when is the demo|which time/i,"Friday at 11 a.m., with the client’s product team."],
+    [/who (is|will be|are) (attending|joining|coming)|who all|attend/i,"David Chen and two people from his team."],
+    [/postpone|move the demo|shift the demo|reschedule|delay the demo|extend/i,"No. The client has planned around Friday. Let’s make it work."],
+    [/platform team|who (should|can) i (contact|talk|speak)|contact person/i,"Ravi leads the platform team. I’ll copy him on today’s email."],
+    [/(extra|more|additional|one more) (people|tester|developer|resources?|help|person)|can i get (help|support)/i,"I can give you one tester on Thursday. Not more, I’m afraid."],
+    [/what should (the|my) (update|report|email) (include|have|contain)|\bformat\b/i,"Three lines: progress, risks, and what you need from me."],
+    [/escalate|when should i (tell|inform)/i,"Escalate early. Tell me the same day, not the day before the demo."],
+    [/\bclient\b|david/i,"David is fair but direct. He wants honest updates, not excuses."]
+   ],
+   phrases:["We’re about 70% done, but we’re two days behind.","The delay happened because … I should have flagged it earlier.","I can finish it by Wednesday evening.","The main risk is … As a backup, I will …","Could you help me with …?"] },
+ 4:{ back:"But first, I need an answer.", invite:"Is there anything else you want to tell me or ask me?", international:true,
+   info:{intro:"I’m David Chen, Head of Product at RetailCo.", from:"I’m from Singapore.", tenure:"Four years at RetailCo.", job:"I’m responsible for our online store and the customer experience.", hobby:"Right now, my hobby is worrying about checkout failures."},
+   unknown:["Let’s come to that later.","I’m not sure. Let’s discuss it on our call.","That’s not my main concern right now."],
+   extra:["How is your team feeling about this incident?","Is there anything you need from my side to finish the report?"],
+   easy:["What went wrong with our checkout page?","Do you understand our loss? Saturday is our busiest day.","Why did your tests not find this problem?","Is the problem fixed? How did you check?","What will you change so it does not happen again?","Will you pay for our lost sales?","What are the next steps, and when?"],
+   intents:[
+    [/how many (orders|customers|people|users|transactions)|how much (money|loss|did you lose)|how big/i,"About four thousand orders failed. That’s real money and real customers."],
+    [/what (do|would|can) you (want|expect|need)|how can (we|i) (help|make|fix)|what can (we|i) do/i,"Honesty, a clear fix, and a plan so this never happens again."],
+    [/\bcall\b|\bmeet\b|meeting|schedule|when (are|is) (you|it) free|available/i,"Yes, a call next week is fine. Send me two or three time options."],
+    [/angry|upset|frustrated|disappointed/i,"Frustrated, yes. But I want to solve this together."],
+    [/\breport\b|\bdocument\b|what should (it|the report) (include|contain)/i,"Root cause, what you fixed, and what you’ll change. Keep it short and clear."],
+    [/who should i (contact|email|send)|whom should|send (it )?to/i,"Email me directly, and copy my operations manager."],
+    [/trust|forgive|still work|continue (working|the contract)|relationship/i,"Trust comes back with actions, not words. Let’s see how the next releases go."]
+   ],
+   phrases:["I’m very sorry for the trouble this caused.","I understand how serious this is for your business.","In simple terms, here is what happened: …","To make sure it doesn’t happen again, we have …","I can’t promise that myself, but I’ll check and get back to you by …"] },
+ 5:{ back:"Anyway.", invite:"We still have a few floors. Anything you’d like to ask me?",
+   info:{intro:"I’m Kavita Rao. I lead delivery here.", from:"Bengaluru, originally.", tenure:"Fifteen years. I started as a tester.", job:"I lead delivery for all our client projects.", hobby:"I read a lot, mostly history."},
+   unknown:["Good question. Drop me an email and I’ll answer properly.","Hmm, let’s talk about that another time.","I’d need more than a lift ride to answer that!"],
+   extra:["Have you met your skip-level manager yet?","What do you enjoy most about your work?"],
+   easy:["Are you new? What is your name?","What is your project?","Do you like working here?","What one change would help your team?","What do you want to do in two years?"],
+   mine:{2:"I’m glad to hear it. Culture matters a lot to me.",4:"In two years, I hope this team leads all our payments work."},
+   intents:[
+    [/advice|tips?\b|suggest|what should i (do|focus|learn)/i,"Speak up early when something goes wrong. Good news can wait, bad news can’t."],
+    [/how did you (become|get|start)|your (career|journey)|director/i,"I joined as a tester fifteen years ago. I kept saying yes to hard problems."],
+    [/which floor|where are you going|your floor/i,"All the way to the top. The seventh floor."],
+    [/meet (you )?(again|sometime|later)|mentor|time with you|catch up|coffee/i,"Of course. Book thirty minutes with my assistant. I enjoy meeting new joiners."],
+    [/\bcompany\b|\bplans?\b|vision|future|growing|strategy/i,"We’re growing our payments business fast, so your work really matters."]
+   ],
+   phrases:["Good morning. I’m …, from the … team.","I’m working on …, which helps customers …","In one sentence, …","I’d like to grow into …","It was a pleasure meeting you."] },
+ 6:{ back:"But please, first answer my question.", invite:"Do you have any other questions for me?", international:true,
+   info:{intro:"I am Klaus Weber, engineering lead for billing.", from:"I am from Hamburg, but I live in Berlin.", tenure:"Ten years in this company.", job:"I lead the engineering team for the billing system.", hobby:"I cycle, also in winter."},
+   unknown:["I do not know this yet. I will check and write to you.","Good question. I must check with my manager.","I am not sure. Let us discuss it next week."],
+   extra:["How is the weather in India these days?","Have you worked with German teams before?"],
+   easy:["What is changing in the plan, and why?","What is the new date?","What testing should my team do?","Why should my team help? What do we get?","What if the security problems take more than one week?","Who should my team contact?","Please repeat what we agreed."],
+   intents:[
+    [/time (difference|zone)|what time is it|your time/i,"In winter, Berlin is four and a half hours behind India."],
+    [/when can (your team|you) (start|begin)|start (date|testing)|available/i,"My team can start on Monday, 10 March, if we receive the test cases on Friday."],
+    [/what do you need|what (should|do) (we|i) (send|share|provide)|need from (us|me|our side)/i,"Test cases, test data, and one contact person. Nothing more."],
+    [/how many (testers|people)|who (will|is going to) test/i,"Two testers, part-time."],
+    [/weekly (call|meeting)|status (call|meeting)|regular (call|meeting)|meet (again|every)/i,"Yes. A short call every Tuesday at 2 p.m. Berlin time. Is that okay?"],
+    [/\bcosts?\b|\bcharges?\b|\bpay\b|money|budget|contract|invoice/i,"For one week, there is no extra cost. If it is longer, we must discuss."],
+    [/\blanguage\b|english|german|communicat/i,"Please write short, simple sentences. It helps my team a lot."],
+    [/weather|berlin|germany/i,"It is cold and grey in Berlin now. I am jealous of your weather."]
+   ],
+   phrases:["To confirm, the new date is Monday, 17 March.","Your team will …, and our team will …","If there is any delay, I will inform you by …","Let me summarise what we agreed.","I will send this in writing today."] }
+};
+SCENARIOS.forEach(s => { const c = CONVO[s.floor]; if (!c) return; Object.assign(s, c); s.qs.forEach((q,i) => { q.easy = c.easy[i] || q.q; if (c.mine && c.mine[i]) q.mine = c.mine[i]; }); });
+
+/* ---------- understanding the learner ---------- */
+const Q_START = /^(what|when|where|who|whom|which|why|how|is|are|am|was|were|do|does|did|can|could|will|would|shall|should|may|might|have|has)\b/i;
+const Q_ANY = /\?|\b(can you tell me|could you tell me|may i know|i want to know|i wanted to ask|i would like to know|i'd like to know|i have a (question|doubt|query)|can i ask|may i ask|tell me about (your|the)|how about you|what about you|and you\b|and yourself|how long have you|do you|are you|can you|could you|would you|have you|is there|are there|where is|where can i|when is|what time|who is)/i;
+const TAG_Q = /[,\s]*\b(and|so|but)?\s*(how|what) about (you|yourself)\b\??|[,\s]+and (you|yourself)\??\s*$/gi;
+const Q_OPEN = /^(can you tell me|could you tell me|may i know|i want to know|i wanted to ask|i would like to know|i'd like to know|i have a (question|doubt|query)|can i ask|may i ask|tell me about|please tell me)\b/i;
+function answerPart(t){ return t.replace(TAG_Q, " ").split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(x => x && !/\?$/.test(x) && !Q_START.test(x) && !Q_OPEN.test(x)).join(" ").trim(); }
+function isQuestion(t){ return /\?/.test(t) || t.split(/(?<=[.!?])\s+/).some(x => Q_START.test(x.trim())) || Q_ANY.test(t); }
+const REPEAT_RE = /\b(repeat|pardon|come again|didn't (understand|get|catch)|did not (understand|get|catch)|not (clear|understood)|say (that|it) again|what do you mean|can you explain|sorry,? what|more slowly|slowly please)\b/i;
+const BYE_RE = /\b(bye|goodbye|see you|that's all|that is all|nothing else|no more questions|no other questions|no questions|that's it|nothing more|i'm done|i am done|have a (good|great|nice) day)\b/i;
+const BYE_SHORT = /^(no|nope|nothing|no thanks?|no thank you|thank you|thanks|thank you so much|ok(ay)? thank you|ok(ay)? thanks)[.! ]*$/i;
+function findReply(sc, q, t){
+  if (q && q.mine && /\b(how about you|what about you|and you|and yourself|what about yourself)\b/i.test(t)) return q.mine;
+  for (const [re, a] of sc.intents) if (re.test(t)) return a;
+  const I = sc.info;
+  const G = [
+    [/how (are|r) you|how('s| is| has) (your|the) (day|morning|week)|how do you do|how('s| is) it going/i, "I’m doing well, thank you for asking."],
+    [/(your|ur) name|who are you/i, I.intro],
+    [/where (are|r) you from|where do you (live|stay)|(your|ur) (home ?town|native)/i, I.from],
+    [/how long (have|has|are) you|since when (are|have) you|how many years (have|are) you/i, I.tenure],
+    [/what (do|does) you do\b|what is (your|ur) (role|job|work)|(your|ur) (role|job|responsibilit)/i, I.job],
+    [/(your|ur) (hobby|hobbies|free time|weekends?)|what do you (like|love|enjoy) (to do|doing)|what do you do (for fun|on weekends|in your free time)/i, I.hobby]
+  ];
+  for (const [re, a] of G) if (re.test(t)) return a;
+  return null;
+}
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+/* ---------- language coach (common patterns for Indian English speakers) ---------- */
+const BASE = {went:"go",came:"come",saw:"see",told:"tell",gave:"give",took:"take",got:"get",made:"make",said:"say",wrote:"write",knew:"know",found:"find",left:"leave",sent:"send",bought:"buy",thought:"think",completed:"complete",finished:"finish",joined:"join",worked:"work",received:"receive",called:"call"};
+const ING = {knowing:"know",understanding:"understand",believing:"believe",owning:"own",wanting:"want",needing:"need",preferring:"prefer",belonging:"belong",liking:"like"};
+const LANG_RULES = [
+ {re:/\bmyself\s+(?:is\s+)?(?!also\b|and\b|too\b|as\b|to\b|in\b|for\b|with\b|a\b|the\b)[a-z]+/gi, before:/(^|[.!?,]\s*|\b(hi|hello|good morning|good afternoon|good evening|everyone|sir|ma'am|madam|all|team|friends)[\s,]*)$/i,
+  fix:m=>"I’m "+m.replace(/^myself\s+(is\s+)?/i,""), kind:"grammar", why:"“Myself” cannot be the subject of a sentence. To introduce yourself, say “I’m Rohan” or “My name is Rohan”. Use “myself” only after a verb, as in “Let me introduce myself.”"},
+ {re:/\bsince\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|a few|many|several|last \w+)\s+(years?|months?|weeks?|days?)\b/gi, fix:m=>m.replace(/^since/i,"for"), kind:"grammar", why:"Use “for” with a length of time (for two years) and “since” with a starting point (since 2022, since January)."},
+ {re:/\b(i am|i'm|we are|we're|he is|she is|they are)\s+having\s+((\d+|one|two|three|four|five|six|seven|eight|nine|ten|a few|some|good|a lot of|lots of)\s+)?(years?|experience|knowledge|idea|doubts?)\b/gi,
+  fix:m=>/doubts?$/i.test(m) ? m.replace(/^(i am|i'm|we are|we're|he is|she is|they are)\s+having.*$/i, x=>(/^(i|we|they)/i.test(x)?x.split(/\s+/)[0].replace(/'m|'re/i,""):x.split(/\s+/)[0])+(/^(he|she)/i.test(x)?" has":" have")+" a question").replace(/^i /i,"I ") : m.replace(/^(i am|i'm)\s+having/i,"I have").replace(/^(we are|we're)\s+having/i,"we have").replace(/^(he|she) is\s+having/i,"$1 has").replace(/^they are\s+having/i,"they have"), kind:"grammar", why:"When “have” means to own or possess, don’t use the -ing form. Say “I have three years of experience”, not “I am having three years of experience”."},
+ {re:/\b(am|is|are|i'm)\s+(knowing|understanding|believing|owning|wanting|needing|preferring|belonging|liking)\b/gi,
+  fix:m=>{ const p=m.split(/\s+/), v=ING[p[1].toLowerCase()]; return /^(am|i'm)$/i.test(p[0]) ? "I "+v : /^is$/i.test(p[0]) ? v+"s" : v; }, kind:"grammar", why:"Verbs for thinking and feeling (know, understand, want, need, like) are not normally used with -ing. Say “I understand”, not “I am understanding”."},
+ {re:/\b(have|had|any|small|one|a|few|some|my)\s+doubts?\b/gi, fix:m=>m.replace(/doubts?/i,d=>/s$/i.test(d)?"questions":"question"), kind:"intl", why:"In India, “doubt” often means “question”. In international English, “I have a doubt” means “I don’t believe it”. Say “I have a question”."},
+ {re:/\bdo the needful\b/gi, fix:"please take care of it (or say exactly what you need)", kind:"intl", why:"“Do the needful” is common in Indian offices, but it sounds old-fashioned and unclear to international listeners. Say exactly what you need: “Please approve the request.”"},
+ {re:/\bprepone(d|s)?\b/gi, fix:"move earlier / bring forward", kind:"intl", why:"“Prepone” is used mainly in India, so others may not understand it. Say “move the meeting earlier” or “bring it forward”."},
+ {re:/\b(revert back|kindly revert|will revert|revert to you|revert on)\b/gi, fix:"get back to you / reply", kind:"intl", why:"“Revert” means “go back to an earlier state”. For replying, say “I’ll get back to you” or “I’ll reply”."},
+ {re:/\bdiscuss(ed|ing|es)?\s+about\b/gi, fix:m=>m.replace(/\s+about$/i,""), kind:"grammar", why:"“Discuss” already means “talk about”, so don’t add “about”: “Let’s discuss the plan.”"},
+ {re:/\bexplain\s+(me|us|him|her|them)\b/gi, fix:m=>m.replace(/explain\s+/i,"explain to "), kind:"grammar", why:"We explain something to someone: “Could you explain it to me?”"},
+ {re:/\b(return|reply) back\b|\brepeat again\b/gi, fix:m=>m.split(/\s+/)[0], kind:"grammar", why:"“Return”, “reply” and “repeat” already contain the idea of “back” or “again”, so the extra word isn’t needed."},
+ {re:/\bcope up with\b/gi, fix:"cope with", kind:"grammar", why:"The correct phrase is “cope with”: “I can cope with the pressure.”"},
+ {re:/\bout of station\b/gi, fix:"out of town / travelling", kind:"intl", why:"“Out of station” is Indian English. Internationally, say “I’m out of town” or “I’m travelling”."},
+ {re:/\bpass(ed)?\s+out\s+(from|of|in)\b/gi, fix:"graduated from", kind:"intl", why:"Be careful: in international English “passed out” means “fainted”! Say “I graduated from … in 2021”."},
+ {re:/\b(today\s+(morning|evening|night)|yesterday\s+night)\b/gi, fix:m=>/yesterday/i.test(m)?"last night":"this "+m.split(/\s+/)[1], kind:"grammar", why:"In English we say “this morning”, “this evening”, “tonight” and “last night”, not “today morning” or “yesterday night”."},
+ {re:/\b(going|doing|went|did|performed|speak|speaks|spoke|works?|worked)\s+good\b/gi, fix:m=>m.replace(/good$/i,"well"), kind:"grammar", why:"“Good” describes a thing (a good day). “Well” describes how something happens (it’s going well, I did well). So say “My day is going well.”"},
+ {re:/(?<!\ba\s)\blittle bit\b/gi, fix:"a little", kind:"grammar", why:"Add “a”: “I’m a little nervous” or “a little bit nervous”. Without “a”, “little” means “not much”, which changes the meaning."},
+ {re:/\bupdation\b/gi, fix:"update", kind:"intl", why:"“Updation” isn’t a standard English word. Say “update”."},
+ {re:/\bgood name\b/gi, fix:"name", kind:"intl", why:"“What is your good name?” is a polite Indian phrase, but it sounds unusual elsewhere. Say “May I know your name?”"},
+ {re:/\b(did|didn't|did not|does|doesn't|does not|do not|don't)\s+(went|came|saw|told|gave|took|got|made|said|wrote|knew|found|left|sent|bought|thought|completed|finished|joined|worked|received|called)\b/gi,
+  fix:m=>{ const p=m.split(/\s+/), v=p.pop(); return p.join(" ")+" "+BASE[v.toLowerCase()]; }, kind:"grammar", why:"After “did”, “didn’t”, “does” or “doesn’t”, use the base form of the verb: “I didn’t go”, not “I didn’t went”."},
+ {re:/\b(can|could)\s+(be\s+)?able\s+to\b/gi, fix:m=>m.split(/\s+/)[0], kind:"grammar", why:"Use either “can” or “be able to”, not both: “I can finish it” or “I will be able to finish it”."},
+ {re:/\b(i am|i'm|we are|we're|he is|she is)\s+(working|living|staying|studying)\s+((here|there|in \w+|at \w+)\s+)?(since|for)\b/gi,
+  fix:m=>m.replace(/^(i am|i'm)/i,"I have been").replace(/^(we are|we're)/i,"we have been").replace(/^(he|she) is/i,"$1 has been"), kind:"grammar", why:"For something that started in the past and is still true, use “have been + -ing”: “I have been working here since 2022.”"},
+ {re:/\bcousin\s+(brother|sister)\b/gi, fix:"cousin", kind:"intl", why:"In international English, just say “cousin”. If needed, add “my male cousin”."},
+ {re:/\b(more|most)\s+(better|easier|best|faster|bigger|worse|harder)\b/gi, fix:m=>m.split(/\s+/)[1], kind:"grammar", why:"Words like “better” and “easier” are already comparative, so don’t add “more”."},
+ {re:/\bon\s+(today|tomorrow|yesterday)\b/gi, fix:m=>m.split(/\s+/)[1], kind:"grammar", why:"Don’t use “on” before today, tomorrow or yesterday: “I’ll send it tomorrow.”"},
+ {re:/\b(i am|i'm|we are|we're)\s+(not\s+)?agree\b/gi, fix:m=>/not/i.test(m)?"I don’t agree":"I agree", kind:"grammar", why:"“Agree” is a verb, so we don’t use “am” with it: “I agree” or “I don’t agree”."},
+ {re:/\b(i am|i'm)\s+born\b/gi, fix:"I was born", kind:"grammar", why:"Birth is in the past, so say “I was born in Cuttack.”"},
+ {re:/\b(send|share|check|review|update|attach|forward|confirm|find|complete)\s+the\s+same\b/gi, fix:m=>m.replace(/the\s+same$/i,"it"), kind:"intl", why:"Using “the same” to mean “it” sounds very formal and old-fashioned internationally. Say “I’ll send it.”"},
+ {re:/\b(today|now|here|there)\s+itself\b/gi, fix:m=>/now/i.test(m)?"right now":m.split(/\s+/)[0], kind:"intl", why:"“Today itself” adds emphasis in Indian English. Internationally, say “today” or “by the end of today”."},
+ {re:/\b(done|did|completed|finished)\s+(my|his|her)\s+(graduation|post[- ]graduation|engineering|b\.?\s?tech|mba|mca)\b/gi, fix:"graduated / completed my degree", kind:"intl", why:"Say “I graduated in engineering” or “I have a B.Tech degree”. “Done my graduation” is understood in India but not always elsewhere."},
+ {re:/\baccording to me\b/gi, fix:"in my opinion / I think", kind:"style", why:"“According to me” sounds unnatural to native speakers. Say “I think…” or “In my opinion…”."},
+ {re:/\b(he|she|it)\s+don't\b/gi, fix:m=>m.split(/\s+/)[0]+" doesn’t", kind:"grammar", why:"With he, she and it, use “doesn’t”: “She doesn’t know.”"},
+ {re:/\bisn't it\b/gi, before:/\b(you are|you're|you have|they are|we are|he is|she is|you were|you will)\b[^.?!]*$/i, fix:"(a matching tag, e.g. “aren’t you?”)", kind:"grammar", why:"“Isn’t it?” only works after “it is”. Match the tag to the sentence: “You are new, aren’t you?”"},
+ {re:/\b(i will|i'll|let me)\s+do\s+one\s+thing\b/gi, fix:"here’s what I’ll do: …", kind:"intl", why:"“I’ll do one thing” is a common Indian phrase. International listeners expect you to state the action directly: “I’ll call the platform team today.”"},
+ {re:/\b(sir|ma'am|madam|mam)\b/gi, once:true, floors:[1,2,4,6], fix:sc=>sc.floor<=2?"their first name, e.g. “"+sc.who.name.split(" ")[0]+"”":"their first name, or “Mr Weber”",
+  kind:"address", why:sc=>sc.floor<=2?"With teammates, most offices use first names. “Sir” or “ma’am” can feel distant with peers.":"International clients and partners usually prefer first names, or a title with the surname (“Mr Chen”). Frequent “sir” can sound overly formal."}
+];
+function langIssues(text, sc){
+  const t = text.replace(/[’‘]/g,"'"), out = [];
+  for (const r of LANG_RULES) {
+    if (r.floors && !r.floors.includes(sc.floor)) continue;
+    r.re.lastIndex = 0; let m;
+    while ((m = r.re.exec(t))) {
+      if (r.before && !r.before.test(t.slice(0, m.index))) continue;
+      const fix = typeof r.fix === "function" ? (r.kind === "address" ? r.fix(sc) : r.fix(m[0])) : r.fix;
+      out.push({said:m[0], better:fix, why: typeof r.why === "function" ? r.why(sc) : r.why, kind:r.kind});
+      if (r.once) break;
+    }
+  }
+  return out;
+}
+function langPenalty(issues, sc){
+  return issues.reduce((p,x) => p + (x.kind === "grammar" ? .12 : x.kind === "intl" ? (sc.international ? .12 : 0) : x.kind === "style" ? .06 : 0), 0);
+}
+const DIM_COACH = {
+ "Relevance":{good:"You answered what was actually asked and covered the key points, so the listener got what they needed without asking twice.",
+   work:"Several answers missed information the listener was waiting for. When key details are missing, the other person has to ask again, and you can sound unprepared.",
+   how:"Before you speak, notice the question word (what, when, why, how). Make your first sentence answer it directly, then add one supporting detail."},
+ "Clarity and length":{good:"Your answers were a comfortable length: long enough to be useful, short enough to follow.",
+   work:"Some answers were too short or too long for the situation. Very short answers can sound unfriendly or unsure, and very long ones lose the listener.",
+   how:"Use a simple shape: answer, then a reason or example, then stop. For most questions, two or three sentences are enough."},
+ "Tone and formality":{good:"Your tone suited the person and the setting.",
+   work:"Some words did not suit the setting. Casual words, blaming others or technical jargon can make the listener uncomfortable.",
+   how:"Think about who you are talking to. With seniors and clients, use full words (“yes”, “going to”), stay polite, and talk about solutions."},
+ "Confidence":{good:"You sounded sure of yourself and took ownership.",
+   work:"Words like “maybe”, “I guess” or “I’m not sure” made some answers sound uncertain, even when your content was good.",
+   how:"Replace “maybe Wednesday” with “Wednesday”, and use “I will” to show commitment. It is fine to pause and think before you speak."},
+ "Fluency":{good:"You spoke smoothly, with few filler words.",
+   work:"Filler words like “um”, “basically” and “actually” break the flow and make you sound less prepared.",
+   how:"When you need time to think, pause silently for a second. A short pause sounds calm; “um” does not."},
+ "Grammar and phrasing":{good:"Your sentences were clear and mostly correct.",
+   work:"A few grammar or phrasing patterns made some sentences sound less professional.",
+   how:"Look at the corrections below, choose two, and say the correct version aloud five times. Small, repeated practice fixes these patterns quickly."}
+};
+const KIND_LABEL = {grammar:"Grammar", intl:"International English", style:"Natural phrasing", address:"Forms of address"};
+
 
 /* =========================================================
    RESULT TRACKING (trainer setup)
    Paste your Google Form's pre-filled link between the quotes.
    In the pre-filled form, type these exact words as answers:
    NAME, ID, FLOOR, SCORE, RESULT, RELEVANCE, CLARITY, TONE,
-   CONFIDENCE, FLUENCY (and optionally DURATION). Leave the quotes
+   CONFIDENCE, FLUENCY (and optionally LANGUAGE, DURATION). Leave the quotes
    empty to turn tracking off.
    ========================================================= */
 const RESULTS_FORM_LINK = "";
@@ -426,7 +661,7 @@ async function submitResult(sc, r){
   const dim = n => String(Math.round((r.dims.find(d=>d.name.startsWith(n))||{v:0}).v*10));
   const vals = { NAME:P.name||"", ID:P.empId||"", FLOOR:`${sc.floor} - ${sc.title}`, SCORE:String(r.overall),
     RESULT: r.overall >= PASS ? "Passed" : "Not yet", RELEVANCE:dim("Relevance"), CLARITY:dim("Clarity"),
-    TONE:dim("Tone"), CONFIDENCE:dim("Confidence"), FLUENCY:dim("Fluency"), DURATION: fmtTime(S && S.duration || 0) };
+    TONE:dim("Tone"), CONFIDENCE:dim("Confidence"), FLUENCY:dim("Fluency"), LANGUAGE:dim("Grammar"), DURATION: fmtTime(S && S.duration || 0) };
   const body = new URLSearchParams();
   for (const [key,val] of Object.entries(vals)) if (FORM.map[key]) body.append(FORM.map[key], val);
   try {
@@ -475,6 +710,8 @@ function scoreAnswer(sc, q, raw, extra){
   if (w < 5) conf = Math.min(conf, .5);
   conf = clamp(conf);
   const fluency = w ? clamp(1 - (fillers.length/w*100)/8) : 0;
+  const lissues = langIssues(t, sc);
+  const lang = clamp(1 - langPenalty(lissues, sc));
 
   const flags = [];
   if (w < q.min*.8) flags.push(`Too short (${w} word${w===1?"":"s"}). Aim for about ${q.min}–${q.max}.`);
@@ -488,9 +725,9 @@ function scoreAnswer(sc, q, raw, extra){
   if (rude.length) flags.push(`This may sound rude: ${[...new Set(rude)].join(", ")}.`);
   if (hits.some(h => h > 0 && h < 1)) flags.push("Some key points came only after a follow-up question. Try to cover them in your first answer.");
 
-  return { text:raw, extra:extra||"", w, hits, content, length, tone, conf, fluency, fillers:fillers.length, hedges:hedges.length,
+  return { text:raw, extra:extra||"", w, hits, content, length, tone, conf, fluency, lang, lissues, fillers:fillers.length, hedges:hedges.length,
     casual, blame, jargon, idioms, rude, flags, polite: POLITE_RE.test(t),
-    total: .5*content + .15*length + (.12*tone + .13*conf + .10*fluency) * clamp(w/q.min) };
+    total: .45*content + .15*length + (.10*tone + .10*conf + .08*fluency + .12*lang) * clamp(w/q.min) };
 }
 
 function scoreFloor(sc, answers){
@@ -504,7 +741,8 @@ function scoreFloor(sc, answers){
     {name:"Clarity and length", v:avg("length"), note:"Answers were a suitable length for the situation."},
     {name:"Tone and formality", v:tone, note:`Expected tone: ${sc.formality.toLowerCase()}.`},
     {name:"Confidence", v:avg("conf")*shortF, note:"Few unsure-sounding words; took ownership where it mattered."},
-    {name:"Fluency", v:avg("fluency")*shortF, note:"Few filler words such as “um” or “basically”."}
+    {name:"Fluency", v:avg("fluency")*shortF, note:"Few filler words such as “um” or “basically”."},
+    {name:"Grammar and phrasing", v:avg("lang")*shortF, note: sc.international ? "Correct grammar and phrases an international listener understands." : "Correct grammar and natural professional phrasing."}
   ];
   let overall = answers.reduce((a,x)=>a+x.total,0)/answers.length;
   if (sc.needPolite && !anyPolite) overall -= .03;
@@ -522,6 +760,8 @@ function scoreFloor(sc, answers){
   if (answers.some(a=>a.idioms.length)) tips.push({w:5, t:"Replace idioms with plain words: “as soon as possible” becomes “by Friday”, “touch base” becomes “talk again”."});
   if (answers.some(a=>a.casual.length)) tips.push({w:3, t:"Swap casual words like “yeah” and “gonna” for “yes” and “going to” in professional settings."});
   if (answers.some(a=>a.jargon.length)) tips.push({w:3, t:"Explain technical issues in everyday language a non-technical listener can follow."});
+  const nl = answers.reduce((a,x)=>a+x.lissues.filter(i=>i.kind==="grammar"||(i.kind==="intl"&&sc.international)).length,0);
+  if (nl) tips.push({w:nl*1.5, t:`Polish ${nl} grammar or phrasing point${nl>1?"s":""}. See the language coach notes for the correct versions.`});
   if (sc.needPolite && !anyPolite) tips.push({w:4, t:"Add courtesy: “thank you”, “I’m sorry”, or “I appreciate your patience” go a long way here."});
   tips.sort((a,b)=>b.w-a.w);
   const words_ = answers.reduce((a,x)=>a+x.w,0);
@@ -652,14 +892,14 @@ function pickVoice(who){
 let talkTimer = null;
 function setTalking(on){ const c = document.getElementById("chr"); if (c) c.classList.toggle("talking", on); }
 function fakeTalk(text){ clearTimeout(talkTimer); setTalking(true); talkTimer = setTimeout(()=>setTalking(false), Math.min(9000, 60*text.length)); }
-function say(text, who, force){
+function say(text, who, force, slow){
   if ((!P.voice && !force) || !("speechSynthesis" in window) || listening) { fakeTalk(text); return; }
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const v = pickVoice(who);
     if (v) u.voice = v;
-    u.lang = (v && v.lang) || P.lang; u.pitch = who.voice.pitch; u.rate = who.voice.rate;
+    u.lang = (v && v.lang) || P.lang; u.pitch = who.voice.pitch; u.rate = who.voice.rate * (slow || 1);
     u.onstart = () => { clearTimeout(talkTimer); setTalking(true); };
     u.onend = u.onerror = () => setTalking(false);
     fakeTalk(text);
@@ -785,7 +1025,7 @@ function setMood(m, nod){
 let liveHits = 0, liveTimer = null, typeTimer = null;
 function liveReact(text){
   if (!S || view !== "scene" || S.done) return;
-  const sc = S.sc, q = sc.qs[S.i], t = norm(text || "");
+  const sc = S.sc, q = S.open ? {points:[], max:999} : sc.qs[S.i], t = norm(text || "");
   if (!t) { setMood("listening"); return; }
   const w = words(t), hits = q.points.filter(p => p.re.test(t)).length;
   let m = "listening", nod = false;
@@ -879,7 +1119,7 @@ function saveCustom(){
 }
 function newSession(sc){
   const r = sc.rapport || 0;
-  return {sc, i:0, answers:[], history:[{who:"char", text:sc.qs[0].q}], done:false, probing:false, rapport:r, mood: r <= -2 ? "annoyed" : "neutral", startedAt:0};
+  return {sc, i:0, answers:[], history:[{who:"char", text:sc.qs[0].q}], done:false, probing:false, open:false, asked:0, extraIdx:0, rapport:r, mood: r <= -2 ? "annoyed" : "neutral", startedAt:0};
 }
 
 let view = "home", S = null;
@@ -1044,6 +1284,7 @@ function renderBrief(app){
     el("section",{}, el("h3",{text:"The situation"}), el("p",{text:sc.setting})),
     el("section",{}, el("h3",{text:"Your goal"}), el("p",{text:sc.goal})),
     el("section",{}, el("h3",{text:"What you’re scored on"}), el("p",{text:`${sc.focus}. Tone expected: ${sc.formality.toLowerCase()}. Expect about ${sc.qs.length} questions, roughly 1–2 minutes, plus follow-ups if you miss something. You need ${PASS} to move up.`})),
+    el("section",{}, el("h3",{text:"It’s a real conversation"}), el("p",{text:`You can ask ${sc.who.name.split(" ")[0]} questions too, and they will answer. After their questions, keep chatting as long as you like, then press End conversation. Stuck? Say “Sorry, could you repeat that?” or press Simpler words.`})),
     el("section",{}, el("h3",{text:"Watch their face"}), el("p",{text:`${sc.who.name.split(" ")[0]} reacts to how you speak, even while you are still talking: rambling, blaming, vague or overly casual answers show on their face.`}))));
   app.append(el("p",{class:"lede",text: SR ? "Press Speak to answer out loud, press it again when you finish, fix anything that was misheard, then send." : "Type your answers the way you would say them out loud."}));
   app.append(el("button",{class:"primary",text:"Start conversation",onclick:()=>{ S.startedAt = Date.now(); view="scene"; render(); say(sc.qs[0].q, sc.who); }}));
@@ -1051,11 +1292,11 @@ function renderBrief(app){
 
 function renderScene(app){
   const sc = S.sc;
-  const stepTxt = S.done ? "conversation complete" : S.probing ? `follow-up on question ${S.i+1} of ${sc.qs.length}` : `question ${S.i+1} of ${sc.qs.length}`;
+  const stepTxt = S.done ? "conversation complete" : S.open ? "open conversation" : S.probing ? `follow-up on question ${S.i+1} of ${sc.qs.length}` : `question ${S.i+1} of ${sc.qs.length}`;
   app.append(el("div",{class:"scene-top"},
     el("button",{class:"back",style:"margin:0",text:"‹ Leave",onclick:()=>{ silence(); view="home"; render(); }}),
     el("div",{class:"turns"}, `${sc.place}: ${stepTxt} · `, el("span",{id:"timer",text:fmtTime(S.startedAt ? (S.duration || Date.now()-S.startedAt) : 0)})),
-    el("button",{class:"sound",text:"Repeat",title:"Hear the last line again",onclick:()=>{ const last=[...S.history].reverse().find(m=>m.who==="char"); last && say(last.text, sc.who); }})));
+    el("button",{class:"sound",text:"Repeat",title:"Hear the last line again, a little slower",onclick:()=>{ const last=[...S.history].reverse().find(m=>m.who==="char"); last && say(last.text, sc.who, true, .85); }})));
   app.append(el("p",{class:"goal",text:"Your goal: "+sc.goal}));
 
   const layers = sceneLayers(sc.floor, S.i);
@@ -1091,7 +1332,11 @@ function renderScene(app){
     ta.addEventListener("keydown",e=>{ if (e.key==="Enter" && (e.ctrlKey||e.metaKey)) send(); });
     const mic = SR ? el("button",{class:"mic",id:"mic",onclick:()=> listening ? stopListening() : startListening()}, el("span",{class:"dot"}), el("span",{class:"lbl",text:"Speak"})) : null;
     app.append(el("div",{class:"composer"}, ta, el("div",{class:"partial",id:"partial"}), el("p",{class:"err",id:"micerr",hidden:true}),
-      el("div",{class:"row"}, mic, el("button",{class:"primary",id:"send",disabled:true,text:"Send answer",onclick:send}))));
+      el("div",{class:"row"}, mic, el("button",{class:"primary",id:"send",disabled:true,text:S.open?"Send":"Send answer",onclick:send}),
+        !S.open ? el("button",{class:"ghost small",text:"Simpler words",title:"Hear the question again in simpler English",onclick:simpler}) : null,
+        !S.open ? el("button",{class:"ghost small",text:"Hint",onclick:()=>{ const h=document.getElementById("hint"); h.hidden=!h.hidden; }}) : null,
+        S.open ? el("button",{class:"ghost",text:"End conversation",onclick:endConversation}) : null),
+      !S.open ? el("p",{class:"hint",id:"hint",hidden:true,text:"Try to include: "+sc.qs[S.i].points.map(p=>p.label.toLowerCase()).join("; ")+"."}) : null));
   }
 }
 function updateSend(){ const b=document.getElementById("send"), ta=document.getElementById("answer"); if (b&&ta) b.disabled = !ta.value.trim(); }
@@ -1112,44 +1357,91 @@ function reactionMood(sc, q, a, probing, ok){
   if (ok) return S.rapport <= -1 ? "concerned" : (a.total >= .92 ? "impressed" : "happy");
   return S.rapport <= -2 ? "annoyed" : S.rapport <= -1 ? "concerned" : "thinking";
 }
+function charSay(line, mood, slow){
+  S.history.push({who:"char", text:line});
+  if (mood) { S.mood = mood; S.reacted = true; }
+  render(); say(line, S.sc.who, false, slow);
+}
+function simpler(){
+  const q = S.sc.qs[S.i];
+  const ask = S.probing ? S.answers[S.i].probeQ : q.easy;
+  charSay(`In simple words: ${ask}`, "listening", .85);
+}
+function endConversation(){
+  if (S.done) return;
+  S.done = true; S.duration = Date.now() - S.startedAt;
+  charSay(S.sc.closing, S.rapport <= -2 ? "concerned" : "happy");
+}
+function openTurn(text, t, w, asked){
+  const sc = S.sc;
+  const reply = asked ? findReply(sc, null, t) : null;
+  const rude = found(RUDE_RE, t).length;
+  if (!reply && (BYE_RE.test(t) || BYE_SHORT.test(t))) { S.done = true; S.duration = Date.now() - S.startedAt; return charSay(sc.closing, "happy"); }
+  if (asked) return charSay(`${reply || pick(sc.unknown)} ${pick(["Anything else?","What else would you like to know?","Any other questions?"])}`, rude ? "annoyed" : reply ? "happy" : "thinking");
+  const ack = pick(sc.good);
+  if (S.extraIdx < sc.extra.length) return charSay(`${ack} ${sc.extra[S.extraIdx++]}`, rude ? "annoyed" : "happy");
+  return charSay(`${ack} Is there anything else you’d like to ask me? If not, we can wrap up.`, rude ? "annoyed" : "neutral");
+}
 function send(){
   const ta = document.getElementById("answer"); if (!ta || !ta.value.trim()) return;
   stopListening(); clearTimeout(liveTimer); liveHits = 0;
-  const sc = S.sc, q = sc.qs[S.i], text = ta.value.trim();
+  const sc = S.sc, text = ta.value.trim(), t = norm(text), w = words(t);
   S.history.push({who:"me", text});
-  let a, probe = null, judge = null;
+  const asked = isQuestion(t);
+  if (S.open) { if (asked) S.asked++; return openTurn(text, t, w, asked); }
+  const q = sc.qs[S.i];
+  const reply = asked ? findReply(sc, q, t) : null;
+  const current = S.probing ? S.answers[S.i].probeQ : q.easy;
+
+  // asked to repeat or explain
+  if (w <= 14 && REPEAT_RE.test(t)) return charSay(`Sure. In simple words: ${current}`, "listening", .85);
+
+  // try the turn as an answer
+  let a = S.probing ? scoreAnswer(sc, q, S.answers[S.i].text, text) : scoreAnswer(sc, q, text);
+  const gained = S.probing ? a.hits.some((h,j) => h > 0 && !S.answers[S.i].hits[j]) : a.hits.some(h => h > 0);
+
+  // only a question, not an answer: reply, then come back to the question
+  const askHit = q.points.some((pt,k) => pt.re.source.includes("\\?") && a.hits[k] > 0);
+  const ap = answerPart(t);
+  if (asked && !askHit && (!ap || (!gained && w < q.min * 1.2))) {
+    S.asked++;
+    return charSay(`${reply || pick(sc.unknown)} ${sc.back} ${current}`, reply ? "happy" : "thinking");
+  }
+  if (asked && reply) S.asked++;
+
+  let probe = null, judge = null;
   if (S.probing) {
     const pa = scoreAnswer(sc, q, text);
-    const prev = S.answers[S.i];
-    a = scoreAnswer(sc, q, prev.text, text); a.probeQ = prev.probeQ;
+    a.probeQ = S.answers[S.i].probeQ;
     S.probing = false;
-    const gained = a.hits.some(h => h > 0 && h < 1);
     judge = {...pa, content: gained ? 1 : pa.content, total: gained ? .9 : pa.total, w: Math.max(pa.w, q.min)};
   } else {
-    a = scoreAnswer(sc, q, text);
     probe = pickProbe(sc, q, a);
   }
   S.answers[S.i] = a;
   const j = judge || a;
   const ok = j.content >= .5 && j.w >= q.min * .6 && !j.blame.length && !j.rude.length;
-  S.mood = reactionMood(sc, q, j, !!probe, ok); S.reacted = true;
+  const mood = reactionMood(sc, q, j, !!probe, ok);
   let react = (ok && !probe ? sc.good : sc.weak)[(S.i + (a.extra ? 1 : 0)) % 4];
   if (j.idioms.length && sc.checkIdioms) react = `Sorry, I don’t know this expression, “${j.idioms[j.idioms.length-1]}”. What do you mean exactly?`;
   if (sc.strictLength && j.w > q.max * 1.3) react = "Ah, we’re running out of floors, so let me be quick.";
+  const qr = reply ? " " + reply : "";
   let line;
-  if (probe) { a.probeQ = probe; S.probing = true; line = `${react} ${probe}`; }
+  if (probe) { a.probeQ = probe; S.probing = true; line = `${react}${qr} ${probe}`; }
   else {
     S.i++;
-    if (S.i >= sc.qs.length) { S.done = true; S.duration = Date.now() - S.startedAt; line = `${react} ${sc.closing}`; }
-    else line = `${react} ${sc.qs[S.i].q}`;
+    if (S.i >= sc.qs.length) { S.i = sc.qs.length - 1; S.open = true; line = `${react}${qr} ${sc.invite}`; }
+    else line = `${react}${qr} ${sc.qs[S.i].q}`;
   }
-  S.history.push({who:"char", text:line});
-  render(); say(line, sc.who);
+  charSay(line, mood);
 }
 
 function finish(){
   silence();
   if (!S.duration) S.duration = Date.now() - S.startedAt;
+  const seen = new Set();
+  S.lang = [];
+  S.history.filter(m => m.who === "me").forEach(m => langIssues(m.text, S.sc).forEach(x => { const k = x.said.toLowerCase(); if (!seen.has(k)) { seen.add(k); S.lang.push(x); } }));
   const sc = S.sc, r = scoreFloor(sc, S.answers);
   S.result = r; S.prevBest = P.best[sc.floor];
   P.best[sc.floor] = Math.max(S.prevBest ?? 0, r.overall);
@@ -1169,6 +1461,21 @@ function sendStateEl(){
   return n;
 }
 
+function coachSummary(sc, r){
+  const first = sc.who.name.split(" ")[0], ps = [];
+  ps.push(r.overall >= PASS ? `Well done. You held a clear, professional conversation with ${first}, and you have cleared this floor.`
+    : r.overall >= 70 ? `You’re close. Your conversation with ${first} was understandable, but a few gaps kept your score below ${PASS}. Let’s look at them.`
+    : `This is a good start, and every conversation you practise makes the next one easier. Let’s look at what to work on first.`);
+  const sorted = [...r.dims].sort((a,b) => b.v - a.v), best = sorted[0], weak = sorted[sorted.length-1];
+  ps.push(`Your strongest area was ${best.name.toLowerCase()} (${Math.round(best.v*10)}/10). ${DIM_COACH[best.name].good}`);
+  if (weak.v < .9) ps.push(`Your main focus for next time is ${weak.name.toLowerCase()} (${Math.round(weak.v*10)}/10). ${DIM_COACH[weak.name].work} How to practise: ${DIM_COACH[weak.name].how}`);
+  if (S.asked > 0) ps.push(`You asked ${first} ${S.asked} question${S.asked>1?"s":""}. That is excellent: asking questions shows interest and turns a question-and-answer session into a real conversation.`);
+  else if ([1,2,5].includes(sc.floor)) ps.push(`Tip: you didn’t ask ${first} any questions. In small talk and introductions, one question back, such as “And you?” or “How long have you been here?”, makes the conversation feel natural and friendly.`);
+  const keyFix = S.lang.find(x => x.kind === "grammar") || S.lang.find(x => x.kind === "intl");
+  if (keyFix) ps.push(`One language point to focus on first: you said “${keyFix.said}”; a better way is “${keyFix.better}”. ${keyFix.why}`);
+  if (S.lang.length) ps.push(`I’ve also noted ${S.lang.length} language point${S.lang.length>1?"s":""} below. Each one shows what you said, a better way to say it, and why.`);
+  return ps;
+}
 function renderResults(app){
   const sc = S.sc, r = S.result, passed = r.overall >= PASS;
   app.append(el("button",{class:"back",text:"‹ Back to directory",onclick:()=>{view="home";render();}}));
@@ -1176,32 +1483,48 @@ function renderResults(app){
   app.append(el("h1",{text: passed ? "Floor cleared" : "Not quite yet"}));
   app.append(el("div",{class:"score"}, el("b",{text:String(r.overall)}),
     el("span",{text: passed ? (sc.floor < SCENARIOS.length ? `Floor ${sc.floor+1} unlocked` : "You’ve reached the top floor") : `Score ${PASS} to unlock the next floor`})));
-  const verdict = r.overall >= 85 ? "Excellent. You handled this like a seasoned professional." :
-                  r.overall >= 70 ? "Strong conversation. A few small changes will make it excellent." :
-                  r.overall >= PASS ? "Good enough to move up. Check the tips below to polish it." :
-                  "You’re on your way. Read the tips and the example answers, then try again.";
   if (S.prevBest != null && r.overall > S.prevBest) app.append(el("p",{class:"verdict",style:"margin-bottom:6px",text:`New best, up from ${S.prevBest}.`}));
-  app.append(el("p",{class:"verdict",text:verdict}));
   app.append(sendStateEl());
 
   const res = el("div",{class:"res"});
+  const coach = el("div",{class:"coach"}, el("h2",{text:"Your coach’s feedback",style:"margin-top:0"}));
+  coachSummary(sc, r).forEach(t => coach.append(el("p",{text:t})));
+  res.append(coach);
+
+  res.append(el("h2",{text:"Your skills"}));
   const dims = el("div",{class:"dims"});
   for (const d of r.dims) {
-    const s = Math.round(d.v*10);
-    const bar = el("div",{class:"bar"}, el("i",{})); bar.firstChild.style.width = (s*10)+"%";
-    dims.append(el("div",{class:"dim"}, el("div",{class:"dim-head"}, el("span",{text:d.name}), el("span",{text:s+" / 10"})), bar, el("p",{text:d.note})));
+    const s2 = Math.round(d.v*10);
+    const bar = el("div",{class:"bar"}, el("i",{})); bar.firstChild.style.width = (s2*10)+"%";
+    dims.append(el("div",{class:"dim"}, el("div",{class:"dim-head"}, el("span",{text:d.name}), el("span",{text:s2+" / 10"})), bar, el("p",{text: s2 >= 9 ? DIM_COACH[d.name].good : DIM_COACH[d.name].how})));
   }
   res.append(dims);
   res.append(el("div",{class:"speech"},
     el("div",{class:"stat"}, el("b",{text:String(r.avgWords)}), el("span",{text:"Words per answer"})),
     el("div",{class:"stat"}, el("b",{text:String(r.fillers)}), el("span",{text:"Filler words"})),
+    el("div",{class:"stat"}, el("b",{text:String(S.asked)}), el("span",{text:"Questions you asked"})),
     el("div",{class:"stat"}, el("b",{text:fmtTime(S.duration||0)}), el("span",{text:"Conversation time"}))));
 
-  if (r.tips.length) { res.append(el("h2",{text:"Top tips"})); const ul = el("ul"); r.tips.forEach(t=>ul.append(el("li",{text:t}))); res.append(ul); }
+  res.append(el("h2",{text:"Language coach"}));
+  if (!S.lang.length) res.append(el("p",{text:"I didn’t notice any of the common grammar or phrasing patterns I check for. Well done! Keep listening to how others phrase things, and note useful expressions."}));
+  else {
+    res.append(el("p",{class:"muted",text: sc.international
+      ? `${first(sc)} is an international speaker, so phrases that only Indian listeners know can cause confusion here, and they affect your score.`
+      : "Points marked “International English” are fine with most Indian colleagues, so they don’t lower your score here, but they’re worth learning for clients and partners abroad."}));
+    for (const x of S.lang) res.append(el("div",{class:"fix"},
+      el("span",{class:"tag",text: x.kind==="intl" && !sc.international ? "Good to know" : KIND_LABEL[x.kind]}),
+      el("p",{}, el("span",{class:"muted",text:"You said: "}), el("q",{text:x.said})),
+      el("p",{}, el("span",{class:"muted",text:"Better: "}), el("b",{text:x.better})),
+      el("p",{class:"why",text:x.why})));
+  }
+  res.append(el("p",{class:"muted small",text:"Note: your words are typed out by the browser’s speech recognition, which sometimes mishears. If a correction shows a word you didn’t say, speak a little slower and more clearly next time."}));
+
+  if (r.tips.length) { res.append(el("h2",{text:"Quick tips"})); const ul = el("ul"); r.tips.forEach(t=>ul.append(el("li",{text:t}))); res.append(ul); }
 
   res.append(el("h2",{text:"Answer by answer"}));
   r.answers.forEach((a,i)=>{
     const q = sc.qs[i];
+    const got = a.hits.filter(h=>h>=1).length;
     const checks = el("ul",{class:"checks"});
     q.points.forEach((p,j)=>checks.append(el("li",{class:a.hits[j]>=1?"hit":a.hits[j]>0?"part":"miss",text:p.label+(a.hits[j]>0&&a.hits[j]<1?" (only after a follow-up)":"")})));
     const d = el("details",{class:"ans"},
@@ -1210,12 +1533,22 @@ function renderResults(app){
       el("p",{class:"yours",text:"You said: “"+a.text+"”"}),
       a.extra ? el("p",{class:"q",text:"Follow-up: "+(a.probeQ||"")}) : null,
       a.extra ? el("p",{class:"yours",text:"You said: “"+a.extra+"”"}) : null,
+      el("p",{class:"coachline",text: got === q.points.length
+        ? `You covered all ${q.points.length} things ${first(sc)} was listening for. That’s exactly what makes an answer feel complete.`
+        : `${first(sc)} was listening for ${q.points.length} things, and you covered ${got} on the first try. A complete answer includes:`}),
       checks,
       ...a.flags.map(f=>el("p",{class:"flag",text:f})),
-      el("div",{class:"model"}, el("b",{text:"A strong answer could be"}), el("span",{text:q.model})));
-    if (a.total < .6) d.open = true;
+      el("div",{class:"model"}, el("b",{text:"A strong answer could be"}), el("span",{text:q.model}),
+        el("p",{class:"why",style:"margin:6px 0 0",text:"Why this works: it answers the question in the first sentence, includes every key point above, and stays short enough to follow."})));
+    if (a.total < .7) d.open = true;
     res.append(d);
   });
+
+  if (sc.phrases) {
+    res.append(el("h2",{text:"Useful phrases for this situation"}));
+    res.append(el("p",{class:"muted",text:"Say each one aloud a few times, then use them on your next try."}));
+    const ul = el("ul",{class:"phrases"}); sc.phrases.forEach(t=>ul.append(el("li",{text:t}))); res.append(ul);
+  }
   app.append(res);
 
   const next = SCENARIOS.find(s => s.floor === sc.floor+1);
@@ -1225,6 +1558,7 @@ function renderResults(app){
     el("button",{class:"ghost",text:"Retry this floor",onclick:()=>start(sc)}),
     el("button",{class:"ghost",text:"Back to directory",onclick:()=>{view="home";render();}})));
 }
+function first(sc){ return sc.who.name.split(" ")[0]; }
 
 render();
 </script>
