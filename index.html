@@ -155,7 +155,26 @@ details.ans summary span:last-child{font-family:var(--cond);color:var(--muted);w
 details.log{margin:14px 0 0;color:var(--muted);font-size:.95rem}
 details.log summary{cursor:pointer}
 details.log .chat{padding-top:10px}
+.chr .breath{animation:breath 4s ease-in-out infinite}
+@keyframes breath{50%{transform:translateY(1.2px)}}
+@media (prefers-reduced-motion:reduce){.chr .breath{animation:none}}
+.checks li.part::before{content:"◐";color:var(--lit)}
+.ed-card{display:grid;grid-template-columns:180px 1fr;gap:22px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:18px;margin-bottom:18px}
+.ed-prev{background:var(--paper);border-radius:10px;aspect-ratio:200/260;overflow:hidden}
+.ed-prev svg{width:100%;height:100%;display:block}
+.ed-h{font-size:1.15rem;margin:14px 0 8px}
+.ed-h:first-child{margin-top:0}
+.ed-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.ed-f{display:grid;gap:4px;font-size:.9rem;color:var(--muted)}
+.ed-f select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface);color:var(--ink);font:inherit;font-size:.95rem;min-width:0}
+.ed-f input[type=color]{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:2px}
+.ed-c{display:flex;gap:6px;align-items:center;font-size:.95rem}
+.moods{display:flex;flex-wrap:wrap;gap:6px}
+.moods button{border:1px solid var(--line);background:none;border-radius:999px;padding:4px 12px;font-size:.88rem}
+.moods button[aria-pressed="true"]{background:var(--lit);color:var(--lit-ink);border-color:var(--lit)}
 @media (max-width:560px){
+  .ed-card{grid-template-columns:1fr}
+  .ed-prev{max-width:200px}
   .stage{aspect-ratio:4/3}
   .floor{grid-template-columns:auto 1fr;gap:14px;padding:14px 16px}
   .f-status{grid-column:2;text-align:left}
@@ -167,6 +186,7 @@ details.log .chat{padding-top:10px}
 <body>
 <div class="wrap" id="app"></div>
 
+<script id="fbf-custom">window.EMBEDDED_CUSTOM = {};</script>
 <script>
 /* =========================================================
    CONTENT
@@ -183,139 +203,237 @@ const THANKS = /\b(thank|thanks|appreciate|grateful)/i;
 
 const SCENARIOS = [
  { floor:1, place:"Cafeteria", title:"First-day ice breaker", formality:"Casual", formal:false,
-   who:{name:"Priya Nair", role:"Teammate, UI developer", initials:"PN", look:{hair:"long", hc:"#2B1D16", skin:"#C68B59", glasses:false}, color:"#2E7D74", pitch:1.15, v:0},
+   who:{name:"Priya Nair", role:"Teammate, UI developer", initials:"PN", gender:"f",
+        look:{skin:"#C68B59", hair:"long", hairColor:"#1D1612", glasses:false, beard:"none", outfit:"kurta", outfitColor:"#2E7D74", earrings:true, bindi:false},
+        voice:{name:"", pitch:1.1, rate:1.02}},
    setting:"It’s your first morning. You’re getting tea in the cafeteria when a colleague from your new team walks over.",
-   goal:"Introduce yourself, show interest in her, and keep the small talk going.",
+   goal:"Introduce yourself, show interest in her, and keep the small talk going naturally for a couple of minutes.",
    focus:"Friendliness, answering fully, asking questions back",
    good:["Oh nice!","That’s lovely.","Ha, nice.","Oh, interesting!"], weak:["Oh, okay.","Ah, I see.","Hmm, okay.","Right."],
-   closing:"Great chatting with you! Let’s grab lunch together sometime this week.",
+   more:["Oh? Tell me a bit more!","Really? Go on.","Ha, and what else?"],
+   closing:"Great chatting with you! See you at one o’clock, and welcome to the team.",
    qs:[
     { q:"Hi! You must be the new joinee. I saw your name in the team email. I’m Priya. How’s your first day going so far?", min:10, max:45,
-      points:[{label:"Tells her your name", re:NAME},{label:"Says how the day is going", re:/\b(good|great|fine|nice|exciting|excited|busy|nervous|well|okay|ok|interesting|smooth|amazing|overwhelming)\b/i},{label:"Greets her back (nice to meet you)", re:/(nice|pleasure|glad|good|happy|great) (to )?meet|nice meeting|hi priya|hello priya/i}],
+      points:[{label:"Tells her your name", re:NAME, probe:"Sorry, I didn’t catch your name?"},{label:"Says how the day is going", re:/\b(good|great|fine|nice|exciting|excited|busy|nervous|well|okay|ok|interesting|smooth|amazing|overwhelming)\b/i, probe:"And how’s the day going so far?"},{label:"Greets her back (nice to meet you)", re:/(nice|pleasure|glad|good|happy|great) (to )?meet|nice meeting|hi priya|hello priya/i}],
       model:"Hi Priya, nice to meet you! I’m Rohan. It’s going well, a little overwhelming with all the new names, but everyone’s been really welcoming." },
     { q:"So where are you from, and what were you doing before you joined us?", min:15, max:60,
-      points:[{label:"Says where you’re from", re:/\b(from|grew up|born|live|living|based|hometown)\b/i},{label:"Mentions what you did before", re:/\b(worked|working|studied|studying|college|university|graduated|degree|internship|intern|company|job|experience|fresher|course)\b/i}],
+      points:[{label:"Says where you’re from", re:/\b(from|grew up|born|live|living|based|hometown)\b/i, probe:"And where are you from originally?"},{label:"Mentions what you did before", re:/\b(worked|working|studied|studying|college|university|graduated|degree|internship|intern|company|job|experience|fresher|course)\b/i, probe:"What were you doing before this?"}],
       model:"I’m from Cuttack, so not too far. Before this I worked for two years as a front-end developer at a small startup, mostly building dashboards." },
     { q:"What will you be working on in the team?", min:10, max:55,
-      points:[{label:"Describes your role or project", re:/\b(project|module|work on|working on|role|developer|tester|testing|analyst|design|frontend|front-end|backend|back-end|support|app|feature)\b/i},{label:"Shows enthusiasm", re:/\b(excited|looking forward|interested|keen|happy|can't wait|eager|glad|enjoy)\b/i}],
+      points:[{label:"Describes your role or project", re:/\b(project|module|work on|working on|role|developer|tester|testing|analyst|design|frontend|front-end|backend|back-end|support|app|feature)\b/i, probe:"Which project are you joining?"},{label:"Shows enthusiasm", re:/\b(excited|looking forward|interested|keen|happy|can't wait|eager|glad|enjoy)\b/i}],
       model:"I’ll be on the payments module with Arjun’s group. I’m really looking forward to it, because I haven’t worked on payments before." },
+    { q:"And what do you like to do outside work?", min:12, max:55,
+      points:[{label:"Names a hobby or interest", re:/\b(play|playing|read|reading|music|sing|singing|dance|dancing|cook|cooking|travel|travelling|traveling|movies?|films?|cricket|football|badminton|gym|yoga|run|running|walk|walking|games?|gaming|paint|painting|draw|drawing|photograph|photography|books?|series|watch|hike|hiking|trek|trekking|swim|swimming)\b/i, probe:"Any hobbies?"},{label:"Adds a detail", re:/\b(because|especially|love|enjoy|weekend|weekends|every|usually|favourite|favorite|recently|lately)\b/i}],
+      model:"I love playing badminton, usually on weekends, and recently I’ve started reading a lot of mystery novels." },
+    { q:"Have you found your way around the office yet? It can be confusing at first.", min:8, max:50,
+      points:[{label:"Answers honestly", re:/\b(yes|yeah|no|not yet|mostly|almost|a little|bit|still|lost|confusing|found|getting)\b/i},{label:"Asks for help or a tip", re:/\?|\b(where|could you|can you|show me|any tips|which floor|how do i)\b/i, probe:"Is there anything you’re still looking for?"}],
+      model:"Mostly, yes! I still get lost near the meeting rooms though. Where do people usually go for a quiet call?" },
+    { q:"A few of us have lunch together at one o’clock. Would you like to join us today?", min:6, max:40,
+      points:[{label:"Accepts or declines clearly", re:/\b(yes|sure|love to|would love|i'd like|happy to|definitely|of course|sorry|can't|cannot|another day|next time|tomorrow)\b/i},{label:"Thanks her", re:/\b(thank|thanks|kind|sweet|lovely|nice of you)\b/i}],
+      model:"I’d love to, thank you! It’ll be nice to get to know everyone." },
     { q:"I’ve been here two years. Do you have any questions for me?", min:8, max:50,
-      points:[{label:"Asks her a question back", re:/\?|\b(what|how|which|when|where|who|could you|can you|do you|would you|is there|are there|any tips)\b/i},{label:"Thanks her or shows appreciation", re:/\b(thank|thanks|appreciate|that's kind|that's nice|sweet of you)\b/i}],
-      model:"Thanks, that’s kind of you! What’s one thing you wish someone had told you in your first week? And where does the team usually go for lunch?" }
+      points:[{label:"Asks her a question back", re:/\?|\b(what|how|which|when|where|who|could you|can you|do you|would you|is there|are there|any tips)\b/i, probe:"Go on, ask me anything!"},{label:"Thanks her or shows appreciation", re:/\b(thank|thanks|appreciate|that's kind|that's nice|sweet of you)\b/i}],
+      model:"Thanks, that’s kind of you! What’s one thing you wish someone had told you in your first week?" }
    ]},
  { floor:2, place:"Meeting room", title:"Introducing yourself to the team", formality:"Semi-formal", formal:true,
-   who:{name:"Arjun Mehta", role:"Team lead", initials:"AM", look:{hair:"short", hc:"#1D1612", skin:"#B07A4F", glasses:false}, color:"#4A5FA8", pitch:0.9, v:1},
+   who:{name:"Arjun Mehta", role:"Team lead", initials:"AM", gender:"m",
+        look:{skin:"#B07A4F", hair:"side", hairColor:"#1D1612", glasses:false, beard:"stubble", outfit:"shirt", outfitColor:"#4A5FA8", earrings:false, bindi:false},
+        voice:{name:"", pitch:0.95, rate:1}},
    setting:"Your team’s weekly stand-up. Six people are around the table and the team lead turns to you.",
-   goal:"Give a clear, confident self-introduction and answer follow-up questions concisely.",
+   goal:"Give a clear, confident self-introduction and answer the team’s follow-up questions concisely.",
    focus:"A structured introduction, conciseness, confidence in front of a group",
-   good:["Great, thanks.","That’s helpful.","Good to know.","Thanks, that’s clear."], weak:["Okay. A little more detail next time would help.","Alright.","Hmm, okay.","Okay, thanks."],
+   good:["Great, thanks.","That’s helpful.","Good to know.","Thanks, that’s clear."], weak:["Okay.","Alright.","Hmm, okay.","Okay, thanks."],
+   more:["Could you say a little more about that?","Can you expand on that a bit?","Tell us a bit more."],
    closing:"Thanks. Welcome to the team. Everyone is glad to have you, and you can reach out to any of us anytime.",
    qs:[
     { q:"Everyone, we have a new member joining us today. Over to you. Could you give the team a quick introduction?", min:30, max:110,
-      points:[{label:"Greets the group", re:/\b(hello|hi|good morning|good afternoon|everyone|all|team)\b/i},{label:"Says your name", re:NAME},{label:"Mentions your background", re:/\b(worked|experience|years?|studied|graduated|degree|previous|before|background|fresher|college)\b/i},{label:"Says your role in this team", re:/\b(join|joined|joining|role|as a|as an|position|will be|i'll be|working on|work on)\b/i}],
+      points:[{label:"Greets the group", re:/\b(hello|hi|good morning|good afternoon|everyone|all|team)\b/i},{label:"Says your name", re:NAME, probe:"Sorry, could you tell everyone your name?"},{label:"Mentions your background", re:/\b(worked|experience|years?|studied|graduated|degree|previous|before|background|fresher|college)\b/i, probe:"And what’s your background?"},{label:"Says your role in this team", re:/\b(join|joined|joining|role|as a|as an|position|will be|i'll be|working on|work on)\b/i, probe:"What role will you have in this team?"}],
       model:"Good morning, everyone. I’m Ananya. I’ve joined as a QA engineer. Before this I spent three years testing banking apps at Infosys. I’ll be working on the payments module, and I’m looking forward to working with all of you." },
     { q:"Thanks. What did you work on before this, and what did you learn there?", min:20, max:90,
-      points:[{label:"Describes previous work", re:/\b(worked|working|project|built|tested|handled|managed|developed|designed|supported|client|team)\b/i},{label:"Says what you learned", re:/\b(learn|learned|learnt|taught me|gained|understood|realised|realized|improved|skills?)\b/i}],
+      points:[{label:"Describes previous work", re:/\b(worked|working|project|built|tested|handled|managed|developed|designed|supported|client|team)\b/i},{label:"Says what you learned", re:/\b(learn|learned|learnt|taught me|gained|understood|realised|realized|improved|skills?)\b/i, probe:"And what did you learn from that?"}],
       model:"I worked on a mobile banking app, mainly on test automation. The biggest thing I learned was how important it is to involve testers early, because finding issues late is much more expensive." },
     { q:"What would you say are your main strengths?", min:15, max:80,
-      points:[{label:"Names a clear strength", re:/\b(good at|strength|strong|skilled|experience in|expert|comfortable with|i can|able to|detail|organi[sz]ed|quick learner|problem solving)\b/i},{label:"Backs it up with an example", re:/\b(for example|for instance|such as|like when|once|in my last|previous|during|when i)\b/i}],
+      points:[{label:"Names a clear strength", re:/\b(good at|strength|strong|skilled|experience in|expert|comfortable with|i can|able to|detail|organi[sz]ed|quick learner|problem solving)\b/i},{label:"Backs it up with an example", re:/\b(for example|for instance|such as|like when|once|in my last|previous|during|when i)\b/i, probe:"Can you give us an example of that?"}],
       model:"I’m very detail-oriented. For example, in my last project I found a rounding error in interest calculations that had been missed for months." },
+    { q:"Tell us about a challenge you faced at work and how you handled it.", min:25, max:100,
+      points:[{label:"Describes the challenge", re:/\b(challenge|problem|issue|difficult|deadline|conflict|mistake|pressure|bug|tough)\b/i},{label:"Explains what you did", re:/\bi (decided|spoke|talked|worked|created|organi[sz]ed|asked|stayed|fixed|planned|took|broke|set up|suggested|proposed|split|prioriti[sz]ed|reached out)\b/i, probe:"What exactly did you do?"},{label:"Shares the result", re:/\b(result|in the end|finally|we (delivered|finished|met|completed)|it worked|on time|learned|learnt|resolved|succeeded|outcome)\b/i, probe:"And how did it turn out?"}],
+      model:"In my last project, a release date was moved forward by a week. I broke the testing into daily targets and asked two developers to help with test data. In the end we delivered on time, and I learned to plan for buffer days." },
+    { q:"What would you like to learn or improve while you’re here?", min:12, max:70,
+      points:[{label:"Names an area to grow", re:/\b(learn|improve|get better|develop|grow|understand|skills?|knowledge)\b/i},{label:"Is specific about the skill", re:/\b(automation|cloud|aws|azure|python|java|presentation|presenting|public speaking|communication|leadership|design|testing|security|domain|payments|client|data|ai|react|devops|sql)\b/i, probe:"Which skill in particular?"}],
+      model:"I’d like to get better at test automation in Python, and also at presenting my work to clients." },
     { q:"How do you prefer to get feedback and communicate with the team?", min:12, max:70,
-      points:[{label:"States a preference", re:/\b(prefer|like|best|comfortable|works best|i'd like|helpful)\b/i},{label:"Names a channel or format", re:/\b(email|chat|slack|teams|call|meeting|one-on-one|one on one|1:1|face to face|directly|in person|written|message|stand-up|standup)\b/i}],
-      model:"I prefer direct, specific feedback, ideally in a quick one-on-one. For day-to-day questions, a Teams message works best for me." }
+      points:[{label:"States a preference", re:/\b(prefer|like|best|comfortable|works best|i'd like|helpful)\b/i},{label:"Names a channel or format", re:/\b(email|chat|slack|teams|call|meeting|one-on-one|one on one|1:1|face to face|directly|in person|written|message|stand-up|standup)\b/i, probe:"Any particular channel, like email, chat or one-on-ones?"}],
+      model:"I prefer direct, specific feedback, ideally in a quick one-on-one. For day-to-day questions, a Teams message works best for me." },
+    { q:"Last one. What could the team do to help you settle in during your first month?", min:10, max:60,
+      points:[{label:"Makes a specific request", re:/\b(would help|could|it would be|if someone|buddy|mentor|walk me through|walkthrough|documentation|access|pair|session|share|introduce|code review|guide)\b/i, probe:"Anything specific that would help?"},{label:"Shows appreciation", re:/\b(thank|thanks|appreciate|grateful|glad|happy)\b/i}],
+      model:"A short walkthrough of the payments architecture would really help, and a buddy I can ask quick questions. Thank you, everyone, I really appreciate the welcome." }
    ]},
  { floor:3, place:"Project manager’s cabin", title:"Status update under pressure", formality:"Professional", formal:true, checkBlame:true,
-   who:{name:"Meera Iyer", role:"Project manager", initials:"MI", look:{hair:"bun", hc:"#1F1511", skin:"#A8714A", glasses:true}, color:"#8A4F9E", pitch:1.05, v:2},
+   who:{name:"Meera Iyer", role:"Project manager", initials:"MI", gender:"f",
+        look:{skin:"#A8714A", hair:"bun", hairColor:"#1D1612", glasses:true, beard:"none", outfit:"blazer", outfitColor:"#8A4F9E", earrings:true, bindi:false},
+        voice:{name:"", pitch:1.05, rate:1.08}},
    setting:"Your login module is two days behind because another team delivered an API late. The client demo is on Friday.",
-   goal:"Give a clear status, explain the delay without blaming anyone, give a specific new date and say what help you need.",
+   goal:"Give a clear status, explain the delay without blaming anyone, give a specific new date, and agree on next steps.",
    focus:"Clarity, ownership, solutions rather than excuses, specific dates",
-   good:["Okay, that’s clear.","Good.","Right, that helps.","Okay."], weak:["That’s a bit vague. I need specifics.","Hmm. I’ll need more detail than that.","Okay, but please be more specific.","I need a clearer answer than that."],
+   good:["Okay, that’s clear.","Good.","Right, that helps.","Okay."], weak:["That’s a bit vague.","Hmm. I need more detail than that.","Okay, but be more specific.","I need a clearer answer than that."],
+   more:["I need more detail than that.","Be more specific, please.","Explain that a bit more."],
    closing:"Okay. Send me a short written update today with the new date, and keep me posted every day until the demo.",
    qs:[
     { q:"Thanks for coming in. I have ten minutes. Where are we on the login module? The client demo is on Friday.", min:15, max:70,
-      points:[{label:"Gives current progress", re:/\b(percent|%|done|completed|complete|finished|progress|remaining|pending|left|ready)\b/i},{label:"Says clearly that it’s behind", re:/\b(behind|delay|delayed|late|slipped|two days|2 days)\b/i}],
+      points:[{label:"Gives current progress", re:/\b(percent|%|done|completed|complete|finished|progress|remaining|pending|left|ready)\b/i, probe:"In numbers, how much is done?"},{label:"Says clearly that it’s behind", re:/\b(behind|delay|delayed|late|slipped|two days|2 days)\b/i, probe:"So are we on track or behind?"}],
       model:"The login module is about 70% done. The screens are complete, but integration is two days behind schedule." },
     { q:"Why is it behind?", min:15, max:70,
-      points:[{label:"Explains the reason (the late API)", re:/\b(api|another team|other team|dependency|integration|received late|arrived late|delivered late|came late)\b/i},{label:"Takes ownership", re:OWN}],
+      points:[{label:"Explains the reason (the late API)", re:/\b(api|another team|other team|dependency|integration|received late|arrived late|delivered late|came late)\b/i, probe:"What exactly caused it?"},{label:"Takes ownership", re:OWN, probe:"And what could you have done better?"}],
       model:"The authentication API from the platform team arrived two days late, so integration started late. I should have flagged the risk earlier, and I’ll do that from now on." },
     { q:"When can you realistically finish it?", min:8, max:50,
-      points:[{label:"Gives a specific day or date", re:DATE},{label:"Commits to it", re:/\b(confident|realistic|commit|will be ready|will finish|can deliver|can finish|will complete|i'll finish|it'll be ready|it will be ready)\b/i}],
+      points:[{label:"Gives a specific day or date", re:DATE, probe:"Which day exactly?"},{label:"Commits to it", re:/\b(confident|realistic|commit|will be ready|will finish|can deliver|can finish|will complete|i'll finish|it'll be ready|it will be ready)\b/i}],
       model:"I can have it complete and tested by Wednesday evening. I’m confident in that date." },
     { q:"Is there any risk we miss the Friday demo?", min:12, max:70,
-      points:[{label:"Names the risk honestly", re:/\b(risk|if|depend|chance|possible|might|issue|testing|bugs?)\b/i},{label:"Offers a backup plan", re:/\b(backup|plan b|mitigat|fallback|in case|if needed|extra|parallel|prioriti|mock|workaround|demo version|buffer)\b/i}],
+      points:[{label:"Names the risk honestly", re:/\b(risk|if|depend|chance|possible|might|issue|testing|bugs?)\b/i},{label:"Offers a backup plan", re:/\b(backup|plan b|mitigat|fallback|in case|if needed|extra|parallel|prioriti|mock|workaround|demo version|buffer)\b/i, probe:"And what’s your backup plan?"}],
       model:"The only risk is if testing finds major issues. As a backup, I can prepare a demo version with test data, so the demo goes ahead either way." },
-    { q:"What do you need from me?", min:8, max:60,
-      points:[{label:"Makes a specific request", re:/\b(need|could you|can you|would help|support|request|approval|resource|access|follow up|escalate|talk to|speak to|tester)\b/i},{label:"Thanks her", re:THANKS}],
+    { q:"What will you do differently on the next module so this doesn’t happen again?", min:15, max:70,
+      points:[{label:"Names a concrete change", re:/\b(earlier|early|daily|weekly|check|track|flag|raise|escalate|mock|buffer|plan|confirm|follow up|follow-up|dependency|dependencies)\b/i, probe:"Can you be more specific?"},{label:"Takes ownership of it", re:OWN}],
+      model:"I’ll track dependencies from day one and confirm delivery dates with other teams every week. If anything slips, I’ll flag it to you the same day." },
+    { q:"How will you keep me updated until the demo?", min:10, max:60,
+      points:[{label:"Names how you’ll update", re:/\b(email|mail|message|teams|slack|call|update|stand-up|standup|report|dashboard)\b/i},{label:"Says how often or when", re:/\b(daily|every day|each day|every morning|every evening|end of (the )?day|eod|twice|by \d|at \d|morning|evening|\d ?(am|pm))\b/i, probe:"How often?"}],
+      model:"I’ll send you a short update on Teams every evening at six, and call you immediately if anything blocks us." },
+    { q:"Finally, what do you need from me?", min:8, max:60,
+      points:[{label:"Makes a specific request", re:/\b(need|could you|can you|would help|support|request|approval|resource|access|follow up|escalate|talk to|speak to|tester)\b/i, probe:"So what exactly should I do?"},{label:"Thanks her", re:THANKS}],
       model:"Could you ask the platform team to prioritise one fix we need by tomorrow? And if possible, one extra tester on Thursday. Thank you." }
    ]},
- { floor:4, place:"Conference room", title:"Handling an unhappy client", formality:"Formal", formal:true, checkBlame:true, checkJargon:true, needPolite:true,
-   who:{name:"David Chen", role:"Client, Head of Product at RetailCo", initials:"DC", look:{hair:"short", hc:"#222222", skin:"#E8C3A0", glasses:false}, color:"#A35A2A", pitch:0.85, v:3},
-   setting:"Last weekend, a bug in the checkout page your team shipped caused failures for half of Saturday. The client has asked for a meeting.",
-   goal:"Stay calm, acknowledge the impact, explain simply, and commit to clear next steps.",
+ { floor:4, place:"Conference room", title:"Handling an unhappy client", formality:"Formal", formal:true, checkBlame:true, checkJargon:true, needPolite:true, rapport:-2,
+   who:{name:"David Chen", role:"Client, Head of Product at RetailCo", initials:"DC", gender:"m",
+        look:{skin:"#E8C3A0", hair:"short", hairColor:"#1D1612", glasses:false, beard:"none", outfit:"tie", outfitColor:"#A35A2A", earrings:false, bindi:false},
+        voice:{name:"", pitch:0.9, rate:0.98}},
+   setting:"Last weekend, a bug in the checkout page your team shipped caused failures for half of Saturday. The client has asked for a meeting, and he is not happy.",
+   goal:"Stay calm, acknowledge the impact, explain simply, and commit to clear next steps. Win back his trust.",
    focus:"Empathy, calm, accountability, plain language, concrete next steps",
-   good:["I appreciate that.","Okay. That’s helpful.","Alright, thank you.","Okay."], weak:["That doesn’t really answer my question.","Hmm. I need more than that.","I’m still not convinced.","That’s not very reassuring."],
+   good:["I appreciate that.","Okay. That’s helpful.","Alright.","Okay."], weak:["That doesn’t really answer my question.","Hmm. I need more than that.","I’m still not convinced.","That’s not very reassuring."],
+   more:["I need more than that.","That’s not enough detail.","Go on."],
    closing:"Okay. I appreciate the honesty. Send me that report, and let’s make sure this doesn’t happen again.",
    qs:[
     { q:"I’ll be honest, I’m not happy. Our checkout page was failing for half of Saturday. What happened?", min:25, max:100,
-      points:[{label:"Apologises or shows empathy", re:/\b(sorry|apolog|understand|regret|frustrat|i hear you|impact|unacceptable)/i},{label:"Explains what happened simply", re:/\b(bug|issue|error|problem|release|update|change|caused|because|root cause)\b/i}],
+      points:[{label:"Apologises or shows empathy", re:/\b(sorry|apolog|understand|regret|frustrat|i hear you|impact|unacceptable)/i, probe:"Do you understand how this affected us?"},{label:"Explains what happened simply", re:/\b(bug|issue|error|problem|release|update|change|caused|because|root cause)\b/i, probe:"But what actually went wrong?"}],
       model:"I’m very sorry, David. I understand this hurt your sales on a busy day. A change in our last update caused the payment step to fail for some customers." },
+    { q:"Do you have any idea how much this cost us? Saturday is our busiest day.", min:15, max:80,
+      points:[{label:"Acknowledges the impact", re:/\b(understand|realise|realize|serious|significant|cost|loss|lost|busiest|impact|affected|frustrat|i can imagine)\b/i},{label:"Apologises", re:/\b(sorry|apolog|regret)/i, probe:"An apology would be a start."}],
+      model:"Yes, I understand it was your busiest day and that you lost real sales. I’m truly sorry. That’s exactly why we’re treating this as our top priority." },
     { q:"How did this get past your testing?", min:20, max:90,
-      points:[{label:"Admits the gap honestly", re:/\b(missed|gap|didn't (catch|cover|test)|did not (catch|cover|test)|should have|not covered|was not tested|wasn't tested|overlooked|we failed)\b/i},{label:"Takes ownership", re:OWN}],
+      points:[{label:"Admits the gap honestly", re:/\b(missed|gap|didn't (catch|cover|test)|did not (catch|cover|test)|should have|not covered|was not tested|wasn't tested|overlooked|we failed)\b/i, probe:"So was it a gap in your testing or not?"},{label:"Takes ownership", re:OWN}],
       model:"Honestly, our tests didn’t cover that payment combination. That was a gap in our testing, and we take responsibility for it." },
     { q:"What have you done to fix it?", min:15, max:80,
-      points:[{label:"Says it’s fixed", re:/\b(fixed|resolved|patched|rolled back|rollback|restored|working now|is live|corrected)\b/i},{label:"Says how you confirmed the fix", re:/\b(tested|verified|monitor|monitoring|checked|confirmed)\b/i}],
+      points:[{label:"Says it’s fixed", re:/\b(fixed|resolved|patched|rolled back|rollback|restored|working now|is live|corrected)\b/i, probe:"Is it fixed now or not?"},{label:"Says how you confirmed the fix", re:/\b(tested|verified|monitor|monitoring|checked|confirmed)\b/i, probe:"How do you know it’s working?"}],
       model:"We fixed it on Sunday morning, and checkout has worked normally since. We tested every payment method and we’re monitoring it closely." },
     { q:"How do I know this won’t happen again?", min:20, max:90,
-      points:[{label:"Describes a prevention step", re:/\b(automated|test cases?|additional tests?|more tests|review|process|checklist|monitoring|alerts?|prevent|going forward|from now on)\b/i},{label:"Makes a clear commitment", re:/\b(we will|we'll|i will|i'll|commit|ensure|make sure)\b/i}],
+      points:[{label:"Describes a prevention step", re:/\b(automated|test cases?|additional tests?|more tests|review|process|checklist|monitoring|alerts?|prevent|going forward|from now on)\b/i, probe:"What exactly will you change?"},{label:"Makes a clear commitment", re:/\b(we will|we'll|i will|i'll|commit|ensure|make sure)\b/i}],
       model:"We’ve added automated tests for every payment option, and an alert that warns us within minutes if checkout fails. I’ll personally review each release before it goes live." },
+    { q:"Are you going to compensate us for the lost sales?", min:15, max:80,
+      points:[{label:"Doesn’t over-promise; escalates properly", re:/\b(discuss|check|speak|talk|review|raise|escalate|account manager|management|manager|leadership|director|get back|come back|confirm|commercial|contract)\b/i, probe:"So who decides that?"},{label:"Gives a time to respond", re:DATE, probe:"When will I hear back?"},{label:"Treats the question with respect", re:/\b(understand|fair|reasonable|valid|seriously|important|right to ask)\b/i}],
+      model:"I understand why you’re asking, and it’s a fair question. I can’t commit to that myself, but I’ll raise it with our account director today and get back to you by Thursday." },
     { q:"Alright. What happens next?", min:12, max:70,
-      points:[{label:"Gives a next step", re:/\b(report|update|send|share|call|meeting|follow up|review)\b/i},{label:"Gives a timeline", re:DATE},{label:"Thanks him", re:THANKS}],
+      points:[{label:"Gives a next step", re:/\b(report|update|send|share|call|meeting|follow up|review)\b/i},{label:"Gives a timeline", re:DATE, probe:"By when?"},{label:"Thanks him", re:THANKS}],
       model:"I’ll send you a written report with the cause and the fixes by Wednesday, and I’d like a short call next week to review it. Thank you for your patience." }
    ]},
- { floor:5, place:"Lift", title:"Thirty seconds with the Director", formality:"Respectful, brief", formal:true, strictLength:true,
-   who:{name:"Kavita Rao", role:"Director of Delivery", initials:"KR", look:{hair:"bob", hc:"#3A2A22", skin:"#9C6644", glasses:true}, color:"#2F6E8F", pitch:1.0, v:4},
-   setting:"You step into the lift on the ground floor. The Director of Delivery steps in with you. You have a few floors.",
-   goal:"Introduce yourself briefly, describe your work in a sentence or two, and leave a good impression.",
+ { floor:5, place:"Lift", title:"Ninety seconds with the Director", formality:"Respectful, brief", formal:true, strictLength:true,
+   who:{name:"Kavita Rao", role:"Director of Delivery", initials:"KR", gender:"f",
+        look:{skin:"#9C6644", hair:"bob", hairColor:"#3A2A22", glasses:true, beard:"none", outfit:"blazer", outfitColor:"#2F6E8F", earrings:true, bindi:true},
+        voice:{name:"", pitch:1, rate:1.05}},
+   setting:"You step into the lift on the ground floor. The Director of Delivery steps in with you, and she’s going to the top floor.",
+   goal:"Introduce yourself briefly, describe your work crisply, and leave a strong impression before she gets out.",
    focus:"Brevity, confidence, a crisp description of your work",
    good:["Interesting.","Good.","Nice.","Good to hear."], weak:["I see.","Hmm, okay.","Right.","Okay."],
-   closing:"That’s a thoughtful idea. This is my floor. Nice meeting you, and let’s talk more sometime.",
+   more:["Go on, briefly.","And?","In one sentence?"],
+   closing:"That’s a thoughtful answer. This is my floor. Nice meeting you, and let’s talk more sometime.",
    qs:[
     { q:"Good morning. I don’t think we’ve met. Are you new on the fourth floor?", min:8, max:40,
-      points:[{label:"Greets her", re:/\b(good morning|morning|hello|hi|yes)\b/i},{label:"Says your name", re:NAME},{label:"Mentions your team or role", re:/\b(team|joined|join|role|developer|engineer|analyst|tester|designer|qa|payments|module|project)\b/i}],
+      points:[{label:"Greets her", re:/\b(good morning|morning|hello|hi|yes)\b/i},{label:"Says your name", re:NAME, probe:"And your name is?"},{label:"Mentions your team or role", re:/\b(team|joined|join|role|developer|engineer|analyst|tester|designer|qa|payments|module|project)\b/i}],
       model:"Good morning, yes. I’m Rahul. I joined the payments team as a developer two weeks ago." },
     { q:"Welcome. What are you working on?", min:10, max:45,
-      points:[{label:"Names your project", re:/\b(project|module|feature|app|system|working on|building|testing)\b/i},{label:"Says why it matters", re:/\b(help|helps|so that|improve|customers?|users?|clients?|faster|reduce|save|better|easier)\b/i}],
+      points:[{label:"Names your project", re:/\b(project|module|feature|app|system|working on|building|testing)\b/i},{label:"Says why it matters", re:/\b(help|helps|so that|improve|customers?|users?|clients?|faster|reduce|save|better|easier)\b/i, probe:"And what difference will it make?"}],
       model:"I’m building the new refund feature, so customers get their money back in one day instead of five." },
-    { q:"Good to know. If you could change one thing to help your team work better, what would it be?", min:12, max:50,
-      points:[{label:"Gives a concrete suggestion", re:/\b(more|better|clearer|regular|shared|documentation|process|tool|meeting|feedback|onboarding|communication|automat|checklist)\b/i},{label:"Gives the reason", re:/\b(because|so that|so we|which would|that would|it would|to help|to reduce|to avoid|to save)\b/i}],
-      model:"I’d create a shared onboarding guide for our APIs, because new joiners spend days finding information that could take an hour." }
+    { q:"How are you finding the culture here so far?", min:8, max:40,
+      points:[{label:"Gives an honest, positive view", re:/\b(welcoming|friendly|supportive|helpful|open|collaborative|great|good|positive|enjoy|like|love)\b/i},{label:"Gives a specific example", re:/\b(team|people|everyone|manager|lead|colleagues|stand-up|lunch|help|helped|questions)\b/i}],
+      model:"Very welcoming. My team lead has made it easy to ask questions, which really helps." },
+    { q:"Good. If you could change one thing to help your team work better, what would it be?", min:12, max:50,
+      points:[{label:"Gives a concrete suggestion", re:/\b(more|better|clearer|regular|shared|documentation|process|tool|meeting|feedback|onboarding|communication|automat|checklist|guide)\b/i},{label:"Gives the reason", re:/\b(because|so that|so we|which would|that would|it would|to help|to reduce|to avoid|to save)\b/i, probe:"Why that?"}],
+      model:"I’d create a shared onboarding guide for our APIs, because new joiners spend days finding information that could take an hour." },
+    { q:"And where do you see yourself in two years?", min:10, max:45,
+      points:[{label:"States a clear goal", re:/\b(lead|leading|senior|expert|architect|manager|specialist|grow|own|owning|responsib|mentor)\b/i},{label:"Links it to this company", re:/\b(here|team|company|organi[sz]ation|delivery|this|our|projects?|clients?)\b/i}],
+      model:"I’d like to be leading a small team here and owning delivery for a key client project." }
    ]},
  { floor:6, place:"Video call room", title:"Negotiating with a foreign partner", formality:"Formal, international", formal:true, checkIdioms:true, needPolite:true,
-   who:{name:"Klaus Weber", role:"Partner, engineering lead in Berlin", initials:"KW", look:{hair:"short", hc:"#9A9A9A", skin:"#F0CDB0", glasses:true}, color:"#5B6770", pitch:0.8, v:5},
+   who:{name:"Klaus Weber", role:"Partner, engineering lead in Berlin", initials:"KW", gender:"m",
+        look:{skin:"#F0CDB0", hair:"side", hairColor:"#9A9A9A", glasses:true, beard:"full", outfit:"sweater", outfitColor:"#5B6770", earrings:false, bindi:false},
+        voice:{name:"", pitch:0.85, rate:0.92}},
    setting:"Your team needs to move a delivery date by one week and wants the partner to take on part of the testing. You’re on a video call with Berlin.",
    goal:"Explain the change precisely in plain international English and agree on who does what.",
    focus:"Plain English without idioms, exact dates, clear responsibilities",
-   good:["Good, this is clear.","Okay. Understood.","Thank you, this is precise.","Good."], weak:["I am not sure I understand. Please be more precise.","Sorry, what do you mean exactly?","This is not clear for me.","Please explain more concretely."],
+   good:["Good, this is clear.","Okay. Understood.","Thank you, this is precise.","Good."], weak:["I am not sure I understand.","Sorry, what do you mean exactly?","This is not clear for me.","Please be more concrete."],
+   more:["Please explain more concretely.","Can you be more precise?","What exactly do you mean?"],
    closing:"Good. Please send this in writing today. Thank you, and goodbye.",
    qs:[
     { q:"Good afternoon. Thank you for joining. I read your email about the timeline. Please explain me exactly what changes, and why.", min:20, max:90,
-      points:[{label:"States the change (one week later)", re:/\b(move|moving|shift|postpone|delay|reschedul|one week|1 week|seven days|a week)/i},{label:"Gives the reason", re:/\b(because|due to|reason|since)\b/i}],
+      points:[{label:"States the change (one week later)", re:/\b(move|moving|shift|postpone|delay|reschedul|one week|1 week|seven days|a week)/i, probe:"So what exactly is moving?"},{label:"Gives the reason", re:/\b(because|due to|reason|since)\b/i, probe:"And why?"}],
       model:"Good afternoon, Klaus. We need to move the delivery by one week, from 10 March to 17 March. The reason is that the security review found two issues we must fix first." },
     { q:"So the new date is which date exactly?", min:3, max:30,
-      points:[{label:"Gives an exact date", re:new RegExp(`\\b(${MONTHS}|march|may|\\d{1,2}(st|nd|rd|th)|\\d{1,2}[/.-]\\d{1,2}|${DAYS})\\b`,"i")}],
+      points:[{label:"Gives an exact date", re:new RegExp(`\\b(${MONTHS}|march|may|\\d{1,2}(st|nd|rd|th)|\\d{1,2}[/.-]\\d{1,2}|${DAYS})\\b`,"i"), probe:"I need the exact date, please."}],
       model:"The new date is Monday, 17 March." },
     { q:"And what do you want my team to do in the testing?", min:15, max:80,
-      points:[{label:"Names a specific testing task", re:/\b(test|testing|regression|integration|acceptance|uat|scenarios?|cases?|module|payment|login|api)\b/i},{label:"Splits who does what", re:/\b(your team|our team|we will|we'll|you will|split|share|responsib)/i}],
+      points:[{label:"Names a specific testing task", re:/\b(test|testing|regression|integration|acceptance|uat|scenarios?|cases?|module|payment|login|api|billing)\b/i},{label:"Splits who does what", re:/\b(your team|our team|we will|we'll|you will|split|share|responsib)/i, probe:"Who does what, exactly?"}],
       model:"We would like your team to test the integration with your billing system. Our team will test everything else, and we will send you the test cases by Friday." },
     { q:"My team is already busy. What do we get from this?", min:15, max:80,
-      points:[{label:"Explains the benefit to them", re:/\b(earlier|faster|quality|fewer|less|benefit|advantage|reduce|problems)\b/i},{label:"Offers something in return", re:/\b(offer|provide|support|help|in return|we can also|we will also|we'll also)\b/i}],
+      points:[{label:"Explains the benefit to them", re:/\b(earlier|faster|quality|fewer|less|benefit|advantage|reduce|problems)\b/i},{label:"Offers something in return", re:/\b(offer|provide|support|help|in return|we can also|we will also|we'll also)\b/i, probe:"And what do you offer us in return?"}],
       model:"Your team knows the billing system best, so you will find problems faster, and there will be fewer issues after launch. In return, we will provide one developer to support your team during testing." },
+    { q:"And if the security issues take longer than one week? What then?", min:15, max:80,
+      points:[{label:"Promises to inform early", re:/\b(inform|tell you|let you know|notify|update you|warn|in advance)\b/i, probe:"Will you inform me early?"},{label:"Gives a fallback plan", re:/\b(backup|fallback|plan b|phase|partial|first part|split|priorit|extra|more people|additional|weekend)\b/i, probe:"What is your plan B?"}],
+      model:"We don’t expect that, but if it happens, I will inform you at least three days before 17 March. As a backup, we can deliver the billing part first and the rest a few days later." },
+    { q:"Who is my contact person on your side for the testing?", min:8, max:50,
+      points:[{label:"Names a person or role", re:/\b(i am|i'm|me|my colleague|lead|manager|will be|contact|name is)\b/i, probe:"And the name?"},{label:"Says how and when to reach them", re:/\b(email|mail|call|phone|teams|available|daily|every day|hours|time zone|ist|cet|\d ?(am|pm|a\.m\.|p\.m\.))\b/i, probe:"How can my team reach this person?"}],
+      model:"Your contact will be Ananya, our QA lead. She is available on Teams every day from 9 a.m. to 1 p.m. Berlin time." },
     { q:"Okay. Please summarise what we agreed.", min:20, max:90,
-      points:[{label:"Signals a summary", re:/\b(so|summari[sz]e|in summary|we agreed|agreed|to confirm|confirm)\b/i},{label:"Repeats the date", re:DATE},{label:"Says who does what", re:/\b(your team|our team|we will|we'll|you will)\b/i},{label:"Confirms follow-up in writing", re:/\b(email|send|write|writing|document|minutes)\b/i}],
+      points:[{label:"Signals a summary", re:/\b(so|summari[sz]e|in summary|we agreed|agreed|to confirm|confirm)\b/i},{label:"Repeats the date", re:DATE},{label:"Says who does what", re:/\b(your team|our team|we will|we'll|you will)\b/i},{label:"Confirms follow-up in writing", re:/\b(email|send|write|writing|document|minutes)\b/i, probe:"And will you send this in writing?"}],
       model:"To confirm: delivery moves to 17 March. Your team tests the billing integration, and our team tests the rest. We send the test cases by Friday, and I will email you this summary today. Thank you." }
    ]}
 ];
-const PASS = 65;
+const PASS = 90;
+
+/* =========================================================
+   RESULT TRACKING (trainer setup)
+   Paste your Google Form's pre-filled link between the quotes.
+   In the pre-filled form, type these exact words as answers:
+   NAME, ID, FLOOR, SCORE, RESULT, RELEVANCE, CLARITY, TONE,
+   CONFIDENCE, FLUENCY (and optionally DURATION). Leave the quotes
+   empty to turn tracking off.
+   ========================================================= */
+const RESULTS_FORM_LINK = "";
+
+function parseFormLink(link){
+  try {
+    if (!link) return null;
+    const u = new URL(link.trim());
+    const m = u.pathname.match(/\/forms\/d\/e\/([^/]+)\//);
+    if (!m) return null;
+    const map = {};
+    for (const [k,v] of u.searchParams) if (/^entry\.\d+$/.test(k)) map[v.trim().toUpperCase()] = k;
+    if (!map.NAME || !map.SCORE) return null;
+    return { action:`https://docs.google.com/forms/d/e/${m[1]}/formResponse`, map };
+  } catch(e){ return null; }
+}
+const FORM = parseFormLink(RESULTS_FORM_LINK);
+
+async function submitResult(sc, r){
+  if (!FORM) return "off";
+  const dim = n => String(Math.round((r.dims.find(d=>d.name.startsWith(n))||{v:0}).v*10));
+  const vals = { NAME:P.name||"", ID:P.empId||"", FLOOR:`${sc.floor} - ${sc.title}`, SCORE:String(r.overall),
+    RESULT: r.overall >= PASS ? "Passed" : "Not yet", RELEVANCE:dim("Relevance"), CLARITY:dim("Clarity"),
+    TONE:dim("Tone"), CONFIDENCE:dim("Confidence"), FLUENCY:dim("Fluency"), DURATION: fmtTime(S && S.duration || 0) };
+  const body = new URLSearchParams();
+  for (const [key,val] of Object.entries(vals)) if (FORM.map[key]) body.append(FORM.map[key], val);
+  try {
+    await fetch(FORM.action, { method:"POST", mode:"no-cors", body });
+    return "sent";
+  } catch(e){ return "failed"; }
+}
 
 /* =========================================================
    SCORING RULES
@@ -334,10 +452,10 @@ const words = t => t.split(/\s+/).filter(Boolean).length;
 const found = (re,t) => (t.match(re) || []).map(s=>s.toLowerCase());
 const clamp = (x,a=0,b=1) => Math.max(a,Math.min(b,x));
 
-function scoreAnswer(sc, q, raw){
-  const t = norm(raw), w = words(t);
-  const hits = q.points.map(p => p.re.test(t));
-  let content = w < 3 ? 0 : hits.filter(Boolean).length / hits.length;
+function scoreAnswer(sc, q, raw, extra){
+  const t0 = norm(raw), t = norm(raw + (extra ? " " + extra : "")), w = words(t);
+  const hits = q.points.map(p => p.re.test(t0) ? 1 : (extra && p.re.test(t) ? .7 : 0));
+  let content = w < 3 ? 0 : hits.reduce((a,b)=>a+b,0) / hits.length;
 
   let length;
   if (w < q.min) length = w / q.min;
@@ -368,8 +486,9 @@ function scoreAnswer(sc, q, raw){
   if (jargon.length) flags.push(`Technical jargon the listener may not follow: ${[...new Set(jargon)].join(", ")}.`);
   if (idioms.length) flags.push(`Idioms or local expressions a foreign partner may not understand: ${[...new Set(idioms)].join(", ")}.`);
   if (rude.length) flags.push(`This may sound rude: ${[...new Set(rude)].join(", ")}.`);
+  if (hits.some(h => h > 0 && h < 1)) flags.push("Some key points came only after a follow-up question. Try to cover them in your first answer.");
 
-  return { text:raw, w, hits, content, length, tone, conf, fluency, fillers:fillers.length, hedges:hedges.length,
+  return { text:raw, extra:extra||"", w, hits, content, length, tone, conf, fluency, fillers:fillers.length, hedges:hedges.length,
     casual, blame, jargon, idioms, rude, flags, polite: POLITE_RE.test(t),
     total: .5*content + .15*length + (.12*tone + .13*conf + .10*fluency) * clamp(w/q.min) };
 }
@@ -392,7 +511,7 @@ function scoreFloor(sc, answers){
   overall = Math.round(clamp(overall)*100);
 
   const tips = [];
-  const missed = []; answers.forEach((a,i)=>a.hits.forEach((h,j)=>{ if(!h) missed.push(sc.qs[i].points[j].label.toLowerCase()); }));
+  const missed = []; answers.forEach((a,i)=>a.hits.forEach((h,j)=>{ if(h<1) missed.push(sc.qs[i].points[j].label.toLowerCase()); }));
   if (missed.length) tips.push({w:missed.length*2, t:`Cover every part of the question. You missed: ${missed.slice(0,3).join("; ")}${missed.length>3?" and more":""}.`});
   const longs = answers.filter((a,i)=>a.w > sc.qs[i].max).length, shorts = answers.filter((a,i)=>a.w < sc.qs[i].min).length;
   if (longs) tips.push({w:longs*(sc.strictLength?3:1.5), t:`${longs} answer${longs>1?"s were":" was"} too long. Lead with the main point, then stop.`});
@@ -485,6 +604,7 @@ function startRecognition(){
       } else interim += r[0].transcript;
     }
     const p = document.getElementById("partial"); if (p) p.textContent = interim;
+    const ta2 = document.getElementById("answer"); liveReact(((ta2 && ta2.value) || "") + " " + interim);
   };
   rec.onerror = e => {
     if (e.error === "not-allowed") { micReady = false; micError = "The browser refused the microphone. Click the icon to the left of the web address, set Microphone to Allow, then reload the page."; }
@@ -496,25 +616,50 @@ function startRecognition(){
   };
   rec.onend = () => { listening = false; const p = document.getElementById("partial"); if (p) p.textContent = ""; updateMic(); };
   try { rec.start(); listening = true; } catch(e) { listening = false; }
+  if (listening) setMood("listening");
   updateMic();
 }
 function stopListening(){ try { rec && rec.stop(); } catch(e){} }
 
 let voices = [];
-function loadVoices(){ try { voices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch(e){ voices = []; } }
+function loadVoices(){ try { voices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch(e){ voices = []; } try { if (view === "editor") render(); } catch(e){} }
 if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+const FEMALE_V = /zira|hazel|susan|heera|neerja|aria|jenny|sonia|libby|maisie|natasha|clara|emma|\bava\b|michelle|samantha|karen|moira|tessa|veena|fiona|victoria|kate|serena|allison|nicky|catherine|swara|kalpana|leela|sara|molly|google us english/i;
+const MALE_V = /david|mark|george|ravi|prabhat|guy|ryan|christopher|eric|roger|steffan|william|thomas|\balex\b|daniel|fred|rishi|oliver|arthur|aaron|gordon|\blee\b|\btom\b|liam|brian|andrew|brandon|tony|jason|kunal|madhur/i;
+function voiceGender(v){
+  const n = v.name;
+  if (/female/i.test(n)) return "f";
+  if (/\bmale\b/i.test(n)) return "m";
+  if (FEMALE_V.test(n)) return "f";
+  if (MALE_V.test(n)) return "m";
+  return "?";
+}
+function pickVoice(who){
+  if (!voices.length) return null;
+  if (who.voice.name) { const v = voices.find(x => x.name === who.voice.name); if (v) return v; }
+  const lang = v => v.lang.replace("_","-").toLowerCase(), want = P.lang.toLowerCase();
+  const nat = v => /natural|online|neural|google/i.test(v.name);
+  let pool = voices.filter(v => voiceGender(v) === who.gender);
+  if (!pool.length) pool = voices.filter(v => voiceGender(v) === "?");
+  if (!pool.length) pool = voices;
+  const ordered = [
+    ...pool.filter(v => lang(v) === want && nat(v)), ...pool.filter(v => lang(v) === want && !nat(v)),
+    ...pool.filter(v => lang(v) !== want && nat(v)), ...pool.filter(v => lang(v) !== want && !nat(v))];
+  const same = SCENARIOS.map(s => s.who).filter(w => w.gender === who.gender);
+  const k = Math.max(0, same.indexOf(who));
+  return ordered[k % ordered.length];
+}
 let talkTimer = null;
 function setTalking(on){ const c = document.getElementById("chr"); if (c) c.classList.toggle("talking", on); }
-function fakeTalk(text){ clearTimeout(talkTimer); setTalking(true); talkTimer = setTimeout(()=>setTalking(false), Math.min(7000, 55*text.length)); }
-function say(text, who){
-  if (!P.voice || !("speechSynthesis" in window) || listening) { fakeTalk(text); return; }
+function fakeTalk(text){ clearTimeout(talkTimer); setTalking(true); talkTimer = setTimeout(()=>setTalking(false), Math.min(9000, 60*text.length)); }
+function say(text, who, force){
+  if ((!P.voice && !force) || !("speechSynthesis" in window) || listening) { fakeTalk(text); return; }
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    const pref = voices.filter(v => v.lang.replace("_","-").toLowerCase() === P.lang.toLowerCase());
-    const pool = pref.length > 1 ? pref : voices;
-    if (pool.length) u.voice = pool[who.v % pool.length];
-    u.lang = (u.voice && u.voice.lang) || P.lang; u.pitch = who.pitch; u.rate = 1;
+    const v = pickVoice(who);
+    if (v) u.voice = v;
+    u.lang = (v && v.lang) || P.lang; u.pitch = who.voice.pitch; u.rate = who.voice.rate;
     u.onstart = () => { clearTimeout(talkTimer); setTalking(true); };
     u.onend = u.onerror = () => setTalking(false);
     fakeTalk(text);
@@ -533,37 +678,131 @@ function svgEl(markup, cls, viewBox, par){
   t.innerHTML = `<svg xmlns="${NS}" viewBox="${viewBox}" ${par||""} class="${cls}" aria-hidden="true">${markup}</svg>`;
   return t.content.firstElementChild;
 }
+function shade(hex, pct){
+  const n = parseInt(hex.slice(1),16); const ch = [n>>16, n>>8&255, n&255];
+  return "#" + ch.map(v => Math.max(0, Math.min(255, Math.round(pct < 0 ? v*(1+pct/100) : v+(255-v)*pct/100)))).map(x => x.toString(16).padStart(2,"0")).join("");
+}
+const FACES = {
+  neutral:   {brows:["M70 92 Q80 89 90 91","M110 91 Q120 89 130 92"], eyes:"open",  mouth:"M88 141 Q100 147 112 141", tilt:0},
+  happy:     {brows:["M70 89 Q80 84 90 88","M110 88 Q120 84 130 89"], eyes:"happy", mouth:"M84 137 Q100 153 116 137", tilt:0, blush:true},
+  impressed: {brows:["M70 85 Q80 79 90 84","M110 84 Q120 79 130 85"], eyes:"wide",  open:"M84 136 Q100 138 116 136 Q114 155 100 156 Q86 155 84 136 Z", tilt:0, blush:true},
+  listening: {brows:["M70 90 Q80 86 90 89","M110 89 Q120 86 130 90"], eyes:"open",  mouth:"M90 142 Q100 145 110 142", tilt:4},
+  thinking:  {brows:["M70 87 Q80 83 90 87","M110 93 L130 93"],        eyes:"up",    mouth:"M92 144 Q102 142 111 139", tilt:-3},
+  confused:  {brows:["M70 86 Q80 81 90 88","M110 95 Q120 97 130 92"], eyes:"open",  mouth:"M88 143 Q94 139 100 143 Q106 147 112 143", tilt:-6},
+  concerned: {brows:["M70 94 Q80 89 90 87","M110 87 Q120 89 130 94"], eyes:"open",  mouth:"M89 145 Q100 140 111 145", tilt:0},
+  annoyed:   {brows:["M70 88 L91 97","M109 97 L130 88"],              eyes:"narrow",mouth:"M88 146 Q100 139 112 146", tilt:0},
+  impatient: {brows:["M70 94 L90 93","M110 93 L130 94"],              eyes:"side",  mouth:"M90 143 L110 143", tilt:2}
+};
+function eyesSVG(kind, sk){
+  const P2 = (cx, dx, dy, rx, ry) => `<ellipse cx="${cx+dx}" cy="${108+dy}" rx="${rx}" ry="${ry}" fill="#1E1E1E"/><circle cx="${cx+dx+1.6}" cy="${106+dy}" r="1.4" fill="#fff"/>`;
+  if (kind === "happy") return `<g fill="none" stroke="#1E1E1E" stroke-width="3" stroke-linecap="round"><path d="M76 110 Q82 103 88 110"/><path d="M112 110 Q118 103 124 110"/></g>`;
+  if (kind === "wide") return `<g class="blink">${P2(82,0,0,5.4,6.8)}${P2(118,0,0,5.4,6.8)}</g>`;
+  if (kind === "up") return `<g class="blink">${P2(82,1.5,-2,4.5,5.5)}${P2(118,1.5,-2,4.5,5.5)}</g>`;
+  if (kind === "side") return `<g class="blink">${P2(82,3,0,4.5,5.5)}${P2(118,3,0,4.5,5.5)}</g>`;
+  if (kind === "narrow") return `<g class="blink">${P2(82,0,1,4.5,5)}${P2(118,0,1,4.5,5)}</g><path d="M74 107 Q82 100 91 106 L91 100 L74 100Z M109 106 Q118 100 126 107 L126 100 L109 100Z" fill="${sk}"/><g stroke="#1E1E1E" stroke-width="2" stroke-linecap="round"><path d="M75 106 Q82 101 90 105"/><path d="M110 105 Q118 101 125 106"/></g>`;
+  return `<g class="blink">${P2(82,0,0,4.5,5.5)}${P2(118,0,0,4.5,5.5)}</g>`;
+}
+function hairSVG(L){
+  const hc = L.hairColor;
+  const back = {
+    long:`<path d="M48 104 Q46 44 100 44 Q154 44 152 104 L158 200 Q100 212 42 200 Z" fill="${hc}"/>`,
+    bob:`<path d="M46 104 Q44 44 100 44 Q156 44 154 104 L154 150 Q100 160 46 150 Z" fill="${hc}"/>`,
+    bun:`<circle cx="100" cy="40" r="20" fill="${hc}"/>`,
+    ponytail:`<path d="M138 70 Q182 104 166 186 Q156 198 150 180 Q162 120 128 88 Z" fill="${hc}"/>`
+  }[L.hair] || "";
+  const capShort = `<path d="M52 98 Q50 50 100 50 Q150 50 148 98 Q144 70 100 68 Q58 70 52 98Z" fill="${hc}"/>`;
+  let curls = "";
+  if (L.hair === "curly") { for (let i = 0; i <= 8; i++) { const a = Math.PI*(1 - i/8); curls += `<circle cx="${(100 + 50*Math.cos(a)).toFixed(1)}" cy="${(96 - 44*Math.sin(a)).toFixed(1)}" r="14" fill="${hc}"/>`; } curls += `<circle cx="84" cy="56" r="14" fill="${hc}"/><circle cx="116" cy="56" r="14" fill="${hc}"/>`; }
+  const front = {
+    short: capShort,
+    side:`<path d="M52 100 Q48 48 102 48 Q152 50 148 98 Q140 66 114 64 Q94 74 70 70 Q58 78 52 100Z" fill="${hc}"/><path d="M114 52 Q110 60 114 64" stroke="${shade(hc,-30)}" stroke-width="2" fill="none"/>`,
+    curly: curls,
+    bald:`<path d="M50 100 Q47 84 57 74 L61 102Z M150 100 Q153 84 143 74 L139 102Z" fill="${hc}"/>`,
+    long:`<path d="M51 104 Q53 50 100 50 Q147 50 149 104 Q138 70 104 66 Q80 80 51 104Z" fill="${hc}"/>`,
+    bob:`<path d="M50 108 Q52 50 100 50 Q148 50 150 108 Q142 72 100 68 Q60 72 50 108Z" fill="${hc}"/>`,
+    bun:`<path d="M51 100 Q52 50 100 50 Q148 50 149 100 Q136 70 100 68 Q64 70 51 100Z" fill="${hc}"/>`,
+    ponytail:`<path d="M51 100 Q52 50 100 50 Q148 50 149 100 Q136 70 100 68 Q64 70 51 100Z" fill="${hc}"/>`
+  }[L.hair] || capShort;
+  return { back, front };
+}
+function outfitSVG(L, sk){
+  const c = L.outfitColor, d = shade(c,-25), l = shade(c,25);
+  const body = col => `<path d="M14 260 Q16 192 100 186 Q184 192 186 260 Z" fill="${col}"/>`;
+  const lanyard = `<path d="M90 192 L100 236 L110 192" fill="none" stroke="#2B3A47" stroke-width="2.5"/><rect x="91" y="232" width="18" height="24" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.5"/>`;
+  switch (L.outfit) {
+    case "tie": return body("#EEF2F5") + `<path d="M84 186 L100 200 L92 182Z M116 186 L100 200 L108 182Z" fill="#FFFFFF" stroke="#C9D2DA"/><path d="M96 196 L104 196 L108 244 L100 256 L92 244Z" fill="${c}"/><path d="M95 192 L105 192 L104 199 L96 199Z" fill="${d}"/>`;
+    case "blazer": return body(c) + `<path d="M80 190 L100 250 L120 190 Q100 196 80 190Z" fill="#FFFFFF"/><path d="M80 190 L100 250 L86 204Z M120 190 L100 250 L114 204Z" fill="${d}"/><circle cx="100" cy="246" r="3" fill="${d}"/>`;
+    case "sweater": return body(c) + `<path d="M82 188 Q100 204 118 188 Q100 196 82 188Z" fill="${sk}"/><path d="M82 188 Q100 204 118 188" fill="none" stroke="${d}" stroke-width="5"/>` + lanyard;
+    case "kurta": return body(c) + `<path d="M84 186 Q100 192 116 186 L116 193 Q100 199 84 193Z" fill="${d}"/><path d="M100 196 V236" stroke="${d}" stroke-width="2"/><circle cx="100" cy="206" r="2" fill="${l}"/><circle cx="100" cy="218" r="2" fill="${l}"/><circle cx="100" cy="230" r="2" fill="${l}"/>`;
+    default: return body(c) + `<path d="M86 186 L100 204 L114 186Z" fill="${sk}"/><path d="M82 186 L100 204 L90 180Z M118 186 L100 204 L110 180Z" fill="${l}"/>` + lanyard;
+  }
+}
 function characterSVG(who, mood){
-  const L = who.look, sk = L.skin, hc = L.hc, shirt = who.color;
-  const brows = mood === "weak" ? ["M70 90 L90 96","M110 96 L130 90"] : mood === "good" ? ["M71 89 Q80 85 90 89","M110 89 Q120 85 129 89"] : ["M71 92 L90 92","M110 92 L129 92"];
-  const mouth = mood === "weak" ? "M88 144 Q100 137 112 144" : mood === "good" ? "M85 137 Q100 151 115 137" : "M88 140 Q100 146 112 140";
-  let back = "", front = "";
-  if (L.hair === "long") { back = `<path d="M48 104 Q46 44 100 44 Q154 44 152 104 L158 200 Q100 212 42 200 Z" fill="${hc}"/>`; front = `<path d="M51 104 Q53 50 100 50 Q147 50 149 104 Q138 70 104 66 Q80 80 51 104Z" fill="${hc}"/>`; }
-  else if (L.hair === "bob") { back = `<path d="M46 104 Q44 44 100 44 Q156 44 154 104 L154 150 Q100 160 46 150 Z" fill="${hc}"/>`; front = `<path d="M50 108 Q52 50 100 50 Q148 50 150 108 Q142 72 100 68 Q60 72 50 108Z" fill="${hc}"/>`; }
-  else if (L.hair === "bun") { back = `<circle cx="100" cy="42" r="20" fill="${hc}"/>`; front = `<path d="M51 100 Q52 50 100 50 Q148 50 149 100 Q136 70 100 68 Q64 70 51 100Z" fill="${hc}"/>`; }
-  else { front = `<path d="M52 98 Q50 50 100 50 Q150 50 148 98 Q144 70 100 68 Q58 70 52 98Z" fill="${hc}"/>`; }
-  const glasses = L.glasses ? `<g fill="none" stroke="#2A2A2A" stroke-width="2.5"><rect x="69" y="99" width="25" height="18" rx="6"/><rect x="106" y="99" width="25" height="18" rx="6"/><path d="M94 107 L106 107"/></g>` : "";
-  const markup = `
-    ${back}
-    <path d="M14 260 Q16 192 100 186 Q184 192 186 260 Z" fill="${shirt}"/>
-    <path d="M84 184 L100 206 L116 184 Z" fill="#FFFFFF" opacity=".9"/>
-    <rect x="86" y="150" width="28" height="40" rx="8" fill="${sk}"/>
-    <path d="M90 190 L100 236 L110 190" fill="none" stroke="#2B3A47" stroke-width="2.5"/>
-    <rect x="91" y="232" width="18" height="24" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.5"/>
-    <ellipse cx="52" cy="112" rx="7" ry="11" fill="${sk}"/><ellipse cx="148" cy="112" rx="7" ry="11" fill="${sk}"/>
-    <ellipse cx="100" cy="108" rx="48" ry="56" fill="${sk}"/>
-    ${front}
-    <g fill="none" stroke="${hc === "#9A9A9A" ? "#6E6E6E" : hc}" stroke-width="3.5" stroke-linecap="round"><path d="${brows[0]}"/><path d="${brows[1]}"/></g>
-    <g class="blink"><ellipse cx="82" cy="108" rx="4.5" ry="5.5" fill="#1E1E1E"/><ellipse cx="118" cy="108" rx="4.5" ry="5.5" fill="#1E1E1E"/></g>
-    ${glasses}
-    <path d="M100 112 Q96 124 101 127" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2" stroke-linecap="round"/>
-    <path class="m-shut" d="${mouth}" fill="none" stroke="#6B2E2E" stroke-width="3" stroke-linecap="round"/>
-    <ellipse class="m-open" cx="100" cy="141" rx="9" ry="6" fill="#6B2E2E"/>`;
+  const L = who.look, sk = L.skin, hc = L.hairColor, F = FACES[mood] || FACES.neutral;
+  const hair = hairSVG(L);
+  const browCol = L.hair === "bald" || /^#[9a-f]/i.test(hc) ? shade(hc,-45) : hc;
+  let beard = "";
+  if (L.beard === "stubble") beard = `<path d="M56 118 Q58 168 100 168 Q142 168 144 118 Q140 152 100 154 Q60 152 56 118Z M84 134 Q100 128 116 134 L116 137 Q100 132 84 137Z" fill="${hc}" opacity=".35"/>`;
+  else if (L.beard === "full") beard = `<path d="M53 110 Q52 176 100 176 Q148 176 147 110 Q142 140 124 147 Q112 137 100 138 Q88 137 76 147 Q58 140 53 110Z" fill="${hc}"/><path d="M83 133 Q100 125 117 133 Q108 137 100 134 Q92 137 83 133Z" fill="${hc}"/>`;
+  else if (L.beard === "moustache") beard = `<path d="M83 133 Q100 125 117 133 Q108 137 100 134 Q92 137 83 133Z" fill="${hc}"/>`;
+  const mouth = F.open
+    ? `<path class="m-shut" d="${F.open}" fill="#6B2E2E"/><path class="m-shut" d="M88 138 Q100 141 112 138" stroke="#fff" stroke-width="3" fill="none"/>`
+    : `<path class="m-shut" d="${F.mouth}" fill="none" stroke="#6B2E2E" stroke-width="3" stroke-linecap="round"/>`;
+  const markup = `<g class="breath">
+    ${outfitSVG(L, sk)}
+    <rect x="86" y="146" width="28" height="44" rx="8" fill="${sk}"/>
+    <path d="M86 170 Q100 180 114 170 L114 160 Q100 168 86 160Z" fill="${shade(sk,-14)}"/>
+    <g transform="rotate(${F.tilt} 100 160)">
+      ${hair.back}
+      <ellipse cx="52" cy="112" rx="7" ry="11" fill="${sk}"/><ellipse cx="148" cy="112" rx="7" ry="11" fill="${sk}"/>
+      ${L.earrings ? `<circle cx="51" cy="126" r="3.5" fill="#E2B84A"/><circle cx="149" cy="126" r="3.5" fill="#E2B84A"/>` : ""}
+      <ellipse cx="100" cy="108" rx="48" ry="56" fill="${sk}"/>
+      ${hair.front}
+      ${F.blush ? `<ellipse cx="72" cy="128" rx="8" ry="5" fill="#E57373" opacity=".28"/><ellipse cx="128" cy="128" rx="8" ry="5" fill="#E57373" opacity=".28"/>` : ""}
+      <g fill="none" stroke="${browCol}" stroke-width="3.5" stroke-linecap="round"><path d="${F.brows[0]}"/><path d="${F.brows[1]}"/></g>
+      ${L.bindi ? `<circle cx="100" cy="98" r="2.6" fill="#B5302B"/>` : ""}
+      ${eyesSVG(F.eyes, sk)}
+      ${L.glasses ? `<g fill="none" stroke="#2A2A2A" stroke-width="2.5"><rect x="69" y="99" width="26" height="19" rx="6"/><rect x="105" y="99" width="26" height="19" rx="6"/><path d="M95 107 L105 107 M69 105 L55 102 M131 105 L145 102"/></g>` : ""}
+      <path d="M100 112 Q96 124 101 127" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2" stroke-linecap="round"/>
+      ${beard}
+      ${mouth}
+      <ellipse class="m-open" cx="100" cy="142" rx="9" ry="6" fill="#6B2E2E"/>
+    </g></g>`;
   const svg = svgEl(markup, "chr", "0 0 200 260");
-  svg.id = "chr";
+  svg.id = "chr"; svg.dataset.mood = mood;
   return svg;
 }
-const FLOOR_LABELS = ["G","1","2","3","4"];
+function setMood(m, nod){
+  if (!S) return;
+  if (S.mood === m && !nod) return;
+  S.mood = m;
+  const old = document.getElementById("chr"); if (!old) return;
+  const n = characterSVG(S.sc.who, m);
+  if (old.classList.contains("talking")) n.classList.add("talking");
+  if (nod) n.classList.add("react");
+  old.replaceWith(n);
+}
+let liveHits = 0, liveTimer = null, typeTimer = null;
+function liveReact(text){
+  if (!S || view !== "scene" || S.done) return;
+  const sc = S.sc, q = sc.qs[S.i], t = norm(text || "");
+  if (!t) { setMood("listening"); return; }
+  const w = words(t), hits = q.points.filter(p => p.re.test(t)).length;
+  let m = "listening", nod = false;
+  if (found(RUDE_RE,t).length || (sc.checkBlame && found(BLAME_RE,t).length)) m = "annoyed";
+  else if ((sc.checkIdioms && found(IDIOM_RE,t).length) || (sc.checkJargon && found(JARGON_RE,t).length)) m = "confused";
+  else if (w > q.max * 1.2) m = "impatient";
+  else if (sc.formal && found(CASUAL_RE,t).length) m = "concerned";
+  else if (hits > liveHits) { m = "happy"; nod = true; }
+  else if (S.mood === "happy") return;
+  liveHits = Math.max(liveHits, hits);
+  setMood(m, nod);
+  if (m === "happy") { clearTimeout(liveTimer); liveTimer = setTimeout(() => { if (S && S.mood === "happy" && !S.done && view === "scene") setMood("listening"); }, 1800); }
+}
+function baselineMood(){ return S.rapport <= -2 ? "annoyed" : S.rapport <= -1 ? "concerned" : "neutral"; }
+function fmtTime(ms){ const t = Math.round(ms/1000); return Math.floor(t/60) + ":" + String(t%60).padStart(2,"0"); }
+setInterval(() => { const t = document.getElementById("timer"); if (t && S && S.startedAt && !S.done) t.textContent = fmtTime(Date.now() - S.startedAt); }, 1000);
+const FLOOR_LABELS = ["G","1","2","3","4","5","6","7"];
 function sceneLayers(floor, step){
   const wall = (c) => `<rect width="800" height="450" fill="${c}"/>`;
   let bg = "", fg = "";
@@ -624,12 +863,29 @@ function el(tag, attrs={}, ...kids){
   return n;
 }
 function avatar(who){ const a = el("div",{class:"avatar",text:who.initials}); a.style.background = who.color; return a; }
-const unlocked = f => P.trainer || f === 1 || (P.best[f-1] ?? 0) >= PASS;
+const TRAINER = /[?&]trainer\b/i.test(location.search);
+const unlocked = f => (TRAINER && P.trainer) || f === 1 || (P.best[f-1] ?? 0) >= PASS;
+const DEFAULT_WHO = JSON.parse(JSON.stringify(SCENARIOS.map(s => ({look:s.who.look, voice:s.who.voice, gender:s.who.gender}))));
+let CUSTOM = window.EMBEDDED_CUSTOM || {};
+try { const l = JSON.parse(localStorage.getItem("fbf-custom") || "null"); if (l && typeof l === "object") CUSTOM = l; } catch(e){}
+function applyCustom(){
+  SCENARIOS.forEach((s,i) => { const d = DEFAULT_WHO[i], c = CUSTOM[s.floor] || {};
+    s.who.look = {...d.look, ...(c.look||{})}; s.who.voice = {...d.voice, ...(c.voice||{})}; s.who.gender = c.gender || d.gender; });
+}
+applyCustom();
+function saveCustom(){
+  CUSTOM = {}; SCENARIOS.forEach(s => CUSTOM[s.floor] = {look:s.who.look, voice:s.who.voice, gender:s.who.gender});
+  try { localStorage.setItem("fbf-custom", JSON.stringify(CUSTOM)); } catch(e){}
+}
+function newSession(sc){
+  const r = sc.rapport || 0;
+  return {sc, i:0, answers:[], history:[{who:"char", text:sc.qs[0].q}], done:false, probing:false, rapport:r, mood: r <= -2 ? "annoyed" : "neutral", startedAt:0};
+}
 
 let view = "home", S = null;
 function render(){
   const app = document.getElementById("app"); app.replaceChildren();
-  ({home:renderHome, brief:renderBrief, scene:renderScene, results:renderResults})[view](app);
+  ({home:renderHome, brief:renderBrief, scene:renderScene, results:renderResults, editor:renderEditor})[view](app);
   window.scrollTo(0,0);
 }
 
@@ -638,12 +894,29 @@ function renderHome(app){
   app.append(el("p",{class:"lede",text:`Step into the office and work your way up, one conversation at a time. On each floor you meet a character in a real workplace situation: answer them out loud, watch how they react, then see your score and how to improve. Score ${PASS} or more to unlock the next floor.`}));
   if (!SR) app.append(el("p",{class:"notice",text:"Voice input isn’t available in this browser, so you’ll type your answers. For voice, open this page in Google Chrome or Microsoft Edge."}));
 
+  if (FORM) {
+    if (!P.name) {
+      const nm = el("input",{type:"text",id:"lname",autocomplete:"name",placeholder:"Full name",style:"padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink);min-width:0;flex:1 1 200px"});
+      const idf = el("input",{type:"text",id:"lid",placeholder:"Employee ID or email",style:"padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink);min-width:0;flex:1 1 200px"});
+      const msg = el("p",{class:"err",hidden:true});
+      app.append(el("div",{style:"border:1px solid var(--lit);border-radius:12px;padding:16px 18px;margin-bottom:22px;background:var(--surface)"},
+        el("h3",{text:"Before you start",style:"font-size:1.3rem;margin-bottom:4px"}),
+        el("p",{text:"Enter your name so your trainer receives your scores.",style:"margin:0 0 12px;color:var(--muted)"}),
+        el("div",{class:"row"}, nm, idf, el("button",{class:"primary",text:"Save",onclick:()=>{
+          if (nm.value.trim().length < 2) { msg.textContent = "Please enter your full name."; msg.hidden = false; return; }
+          P.name = nm.value.trim(); P.empId = idf.value.trim(); saveProgress(); render(); }})), msg));
+    } else {
+      app.append(el("p",{style:"margin:-14px 0 22px;color:var(--muted)"}, `Playing as ${P.name}${P.empId ? " ("+P.empId+")" : ""}. `,
+        el("button",{class:"linkbtn",text:"Not you? Change name",onclick:()=>{ P.name=""; P.empId=""; saveProgress(); render(); }})));
+    }
+  }
+
   const board = el("div",{class:"board"});
   board.append(el("div",{class:"board-head"}, el("span",{text:"Building directory"}), el("span",{text:"Best score"})));
   for (const sc of [...SCENARIOS].reverse()) {
     const open = unlocked(sc.floor), best = P.best[sc.floor], passed = (best ?? 0) >= PASS;
     board.append(el("button",{class:"floor"+(passed?" passed":""), disabled:!open, "aria-label":`Floor ${sc.floor}, ${sc.title}${open?"":", locked"}`,
-      onclick:()=>{ S = {sc, i:0, answers:[], history:[{who:"char",text:sc.qs[0].q}], done:false, mood: sc.floor===4 ? "weak" : "neutral"}; view="brief"; render(); }},
+      onclick:()=>{ if (FORM && !P.name) { const f=document.getElementById("lname"); if (f) { f.focus(); f.scrollIntoView({block:"center"}); } return; } S = newSession(sc); view="brief"; render(); }},
       el("div",{class:"btn-num",text:String(sc.floor)}),
       el("div",{}, el("div",{class:"f-title",text:sc.title}), el("div",{class:"f-meta",text:`${sc.place}, with ${sc.who.name} (${sc.who.role})`})),
       el("div",{class:"f-status",text: best != null ? best+" / 100" : (open ? "Start" : "Locked")})));
@@ -671,7 +944,8 @@ function renderHome(app){
   app.append(el("div",{class:"settings"},
     el("label",{for:"lang"},"Speech recognition accent:", langSel),
     el("label",{for:"voiceon"}, voiceCb, "Characters speak their lines aloud"),
-    el("label",{for:"trainer"}, tr, "Trainer mode: unlock all floors"),
+    TRAINER ? el("label",{for:"trainer"}, tr, "Trainer: unlock all floors") : null,
+    TRAINER ? el("div",{}, el("button",{class:"ghost",text:"Edit characters (looks, voices, expressions)",onclick:()=>{ view="editor"; render(); }})) : null,
     el("div",{}, el("button",{class:"ghost",text:"Test my microphone",onclick:async (e)=>{
         const out = document.getElementById("mictest"); out.textContent = "Checking… allow the microphone if your browser asks.";
         const p = await ensureMic();
@@ -679,6 +953,85 @@ function renderHome(app){
         out.textContent = p || `Microphone works in ${browserName()}. You’re ready to answer by voice.`;
       }}), el("p",{id:"mictest",style:"margin:8px 0 0;max-width:62ch"})),
     el("button",{class:"linkbtn",text:"Reset my progress",onclick:()=>{ if (confirm("Reset all scores and badges on this device?")) { const keep = {lang:P.lang, voice:P.voice}; P = {best:{},attempts:0,fluent:false,trainer:false,...keep}; saveProgress(); render(); } }})));
+}
+
+const OPT = {
+  skin:[["Very light","#F3D5BC"],["Light","#E8C3A0"],["Wheat","#D9A877"],["Medium","#C68B59"],["Tan","#B07A4F"],["Brown","#9C6644"],["Dark brown","#7A4A2E"],["Deep","#5A3520"]],
+  hair:[["Short","short"],["Side parting","side"],["Curly","curly"],["Bald","bald"],["Long","long"],["Bob","bob"],["Bun","bun"],["Ponytail","ponytail"]],
+  hairColor:[["Black","#1D1612"],["Dark brown","#3A2A22"],["Brown","#6B4423"],["Auburn","#8B3A1E"],["Blonde","#C9A45C"],["Grey","#9A9A9A"],["White","#E0E0E0"]],
+  beard:[["None","none"],["Stubble","stubble"],["Moustache","moustache"],["Full beard","full"]],
+  outfit:[["Shirt","shirt"],["Shirt and tie","tie"],["Blazer","blazer"],["Sweater","sweater"],["Kurta","kurta"]],
+  mood:[["Neutral","neutral"],["Happy","happy"],["Impressed","impressed"],["Listening","listening"],["Thinking","thinking"],["Confused","confused"],["Concerned","concerned"],["Annoyed","annoyed"],["Impatient","impatient"]]
+};
+function renderEditor(app){
+  app.append(el("button",{class:"back",text:"‹ Back to directory",onclick:()=>{ view="home"; render(); }}));
+  app.append(el("h1",{text:"Characters"}));
+  app.append(el("p",{class:"lede",text:"Change how each character looks and sounds, and preview their expressions. Changes appear on this device straight away. To give them to all learners, download the updated game file at the bottom and upload it to GitHub as index.html, replacing the old one."}));
+  for (const sc of SCENARIOS) {
+    const who = sc.who; let mood = "neutral";
+    const prev = el("div",{class:"ed-prev"});
+    const draw = () => { const g = characterSVG(who, mood); g.removeAttribute("id"); prev.replaceChildren(g); };
+    const changed = () => { saveCustom(); draw(); };
+    const sel = (label, opts, get, set) => {
+      const s2 = el("select",{});
+      const list = opts.some(o => o[1] === get()) ? opts : [...opts, ["Custom", get()]];
+      list.forEach(([l,v]) => { const o = el("option",{value:v,text:l}); if (v === get()) o.selected = true; s2.append(o); });
+      s2.addEventListener("change", () => { set(s2.value); changed(); });
+      return el("label",{class:"ed-f"}, el("span",{text:label}), s2);
+    };
+    const chk = (label, get, set) => { const c = el("input",{type:"checkbox"}); c.checked = !!get(); c.addEventListener("change",()=>{ set(c.checked); changed(); }); return el("label",{class:"ed-c"}, c, label); };
+    const range = (label, min, max, get, set) => {
+      const out = el("span",{text:get().toFixed(2)});
+      const r = el("input",{type:"range",min,max,step:"0.05"}); r.value = get();
+      r.addEventListener("input",()=>{ set(Number(r.value)); out.textContent = Number(r.value).toFixed(2); });
+      r.addEventListener("change", changed);
+      return el("label",{class:"ed-f"}, el("span",{}, label+": ", out), r);
+    };
+    const col = el("input",{type:"color"}); col.value = who.look.outfitColor;
+    col.addEventListener("input",()=>{ who.look.outfitColor = col.value; changed(); });
+    const voiceOpts = [["Automatic (best match for gender)",""], ...voices.map(v => [`${v.name} (${v.lang})`, v.name])];
+    const moods = el("div",{class:"moods"});
+    OPT.mood.forEach(([l,m]) => moods.append(el("button",{text:l,"aria-pressed":String(m===mood),onclick:(e)=>{ mood = m; moods.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed","false")); e.currentTarget.setAttribute("aria-pressed","true"); draw(); }})));
+    draw();
+    app.append(el("div",{class:"ed-card"},
+      el("div",{}, prev, el("b",{text:who.name,style:"display:block;font-family:var(--cond);font-size:1.25rem;margin-top:8px"}), el("span",{text:`Floor ${sc.floor}: ${who.role}`,style:"color:var(--muted);font-size:.9rem"})),
+      el("div",{},
+        el("h3",{text:"Looks",class:"ed-h"}),
+        el("div",{class:"ed-fields"},
+          sel("Skin tone", OPT.skin, ()=>who.look.skin, v=>who.look.skin=v),
+          sel("Hair style", OPT.hair, ()=>who.look.hair, v=>who.look.hair=v),
+          sel("Hair colour", OPT.hairColor, ()=>who.look.hairColor, v=>who.look.hairColor=v),
+          sel("Facial hair", OPT.beard, ()=>who.look.beard, v=>who.look.beard=v),
+          sel("Outfit", OPT.outfit, ()=>who.look.outfit, v=>who.look.outfit=v),
+          el("label",{class:"ed-f"}, el("span",{text:"Outfit colour"}), col)),
+        el("div",{class:"row",style:"margin-top:10px;gap:18px"},
+          chk("Glasses", ()=>who.look.glasses, v=>who.look.glasses=v),
+          chk("Earrings", ()=>who.look.earrings, v=>who.look.earrings=v),
+          chk("Bindi", ()=>who.look.bindi, v=>who.look.bindi=v)),
+        el("h3",{text:"Voice",class:"ed-h"}),
+        el("div",{class:"ed-fields"},
+          sel("Voice type", [["Female","f"],["Male","m"]], ()=>who.gender, v=>who.gender=v),
+          sel("Voice on this device", voiceOpts, ()=>who.voice.name, v=>who.voice.name=v),
+          range("Pitch", "0.5", "1.5", ()=>who.voice.pitch, v=>who.voice.pitch=v),
+          range("Speed", "0.7", "1.3", ()=>who.voice.rate, v=>who.voice.rate=v)),
+        el("button",{class:"ghost",style:"margin-top:10px;padding:8px 16px",text:"▶ Hear voice",onclick:()=>{
+          const g = prev.firstChild; g && g.classList.add("talking"); setTimeout(()=>{ g && g.classList.remove("talking"); }, 2600);
+          say(`Hello, I’m ${who.name.split(" ")[0]}. ${sc.qs[0].q.split(". ")[0]}.`, who, true); }}),
+        el("h3",{text:"Preview expressions",class:"ed-h"}), moods)));
+  }
+  app.append(el("p",{class:"lede",style:"margin-top:8px",text:"Voices come from each learner’s own device, so a specific voice you pick here is used only where that voice exists. Everywhere else, the game picks a voice that matches the voice type, so set that correctly. Microsoft Edge has the most natural-sounding free voices."}));
+  app.append(el("div",{class:"row"},
+    el("button",{class:"primary",text:"Download updated game file",onclick:exportGame}),
+    el("button",{class:"ghost",text:"Reset all characters",onclick:()=>{ if (confirm("Reset every character’s looks and voice to the original?")) { CUSTOM = {}; try { localStorage.removeItem("fbf-custom"); } catch(e){} applyCustom(); render(); } }})));
+}
+function exportGame(){
+  saveCustom();
+  const clone = document.documentElement.cloneNode(true);
+  clone.querySelector("#app").innerHTML = "";
+  clone.querySelector("#fbf-custom").textContent = "window.EMBEDDED_CUSTOM = " + JSON.stringify(CUSTOM) + ";";
+  const blob = new Blob(["<!DOCTYPE html>\n" + clone.outerHTML], {type:"text/html"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "index.html";
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
 }
 
 function renderBrief(app){
@@ -690,16 +1043,18 @@ function renderBrief(app){
   app.append(el("div",{class:"brief"},
     el("section",{}, el("h3",{text:"The situation"}), el("p",{text:sc.setting})),
     el("section",{}, el("h3",{text:"Your goal"}), el("p",{text:sc.goal})),
-    el("section",{}, el("h3",{text:"What you’re scored on"}), el("p",{text:`${sc.focus}. Tone expected: ${sc.formality.toLowerCase()}. You’ll answer ${sc.qs.length} questions.`}))));
+    el("section",{}, el("h3",{text:"What you’re scored on"}), el("p",{text:`${sc.focus}. Tone expected: ${sc.formality.toLowerCase()}. Expect about ${sc.qs.length} questions, roughly 1–2 minutes, plus follow-ups if you miss something. You need ${PASS} to move up.`})),
+    el("section",{}, el("h3",{text:"Watch their face"}), el("p",{text:`${sc.who.name.split(" ")[0]} reacts to how you speak, even while you are still talking: rambling, blaming, vague or overly casual answers show on their face.`}))));
   app.append(el("p",{class:"lede",text: SR ? "Press Speak to answer out loud, press it again when you finish, fix anything that was misheard, then send." : "Type your answers the way you would say them out loud."}));
-  app.append(el("button",{class:"primary",text:"Start conversation",onclick:()=>{ view="scene"; render(); say(sc.qs[0].q, sc.who); }}));
+  app.append(el("button",{class:"primary",text:"Start conversation",onclick:()=>{ S.startedAt = Date.now(); view="scene"; render(); say(sc.qs[0].q, sc.who); }}));
 }
 
 function renderScene(app){
   const sc = S.sc;
+  const stepTxt = S.done ? "conversation complete" : S.probing ? `follow-up on question ${S.i+1} of ${sc.qs.length}` : `question ${S.i+1} of ${sc.qs.length}`;
   app.append(el("div",{class:"scene-top"},
     el("button",{class:"back",style:"margin:0",text:"‹ Leave",onclick:()=>{ silence(); view="home"; render(); }}),
-    el("div",{class:"turns",text:`${sc.place}: question ${Math.min(S.i+1, sc.qs.length)} of ${sc.qs.length}`}),
+    el("div",{class:"turns"}, `${sc.place}: ${stepTxt} · `, el("span",{id:"timer",text:fmtTime(S.startedAt ? (S.duration || Date.now()-S.startedAt) : 0)})),
     el("button",{class:"sound",text:"Repeat",title:"Hear the last line again",onclick:()=>{ const last=[...S.history].reverse().find(m=>m.who==="char"); last && say(last.text, sc.who); }})));
   app.append(el("p",{class:"goal",text:"Your goal: "+sc.goal}));
 
@@ -715,11 +1070,10 @@ function renderScene(app){
 
   const lastChar = [...S.history].reverse().find(m=>m.who==="char");
   const lastMe = [...S.history].reverse().find(m=>m.who==="me");
-  const dlg = el("div",{class:"dialog","aria-live":"polite"},
+  app.append(el("div",{class:"dialog","aria-live":"polite"},
     el("div",{class:"nameplate"}, sc.who.name, el("span",{text:sc.who.role})),
     lastMe && !S.done ? el("p",{class:"youchip",text:"You: “"+lastMe.text+"”"}) : null,
-    el("p",{text:lastChar ? lastChar.text : ""}));
-  app.append(dlg);
+    el("p",{text:lastChar ? lastChar.text : ""})));
 
   if (S.history.length > 1) {
     const chat = el("div",{class:"chat"});
@@ -733,7 +1087,7 @@ function renderScene(app){
     app.append(el("div",{class:"composer"}, el("button",{class:"primary",text:"See my results",onclick:finish})));
   } else {
     const ta = el("textarea",{id:"answer",placeholder:"Your answer…","aria-label":"Your answer"});
-    ta.addEventListener("input",updateSend);
+    ta.addEventListener("input",()=>{ updateSend(); clearTimeout(typeTimer); typeTimer = setTimeout(()=>liveReact(ta.value), 350); });
     ta.addEventListener("keydown",e=>{ if (e.key==="Enter" && (e.ctrlKey||e.metaKey)) send(); });
     const mic = SR ? el("button",{class:"mic",id:"mic",onclick:()=> listening ? stopListening() : startListening()}, el("span",{class:"dot"}), el("span",{class:"lbl",text:"Speak"})) : null;
     app.append(el("div",{class:"composer"}, ta, el("div",{class:"partial",id:"partial"}), el("p",{class:"err",id:"micerr",hidden:true}),
@@ -742,33 +1096,77 @@ function renderScene(app){
 }
 function updateSend(){ const b=document.getElementById("send"), ta=document.getElementById("answer"); if (b&&ta) b.disabled = !ta.value.trim(); }
 
+function pickProbe(sc, q, a){
+  const j = q.points.findIndex((p,k) => !a.hits[k] && p.probe);
+  if (j >= 0) return q.points[j].probe;
+  if (a.w < q.min * .8 && sc.more) return sc.more[S.i % sc.more.length];
+  return null;
+}
+function reactionMood(sc, q, a, probing, ok){
+  S.rapport = clamp(S.rapport + (ok ? 1 : -1), -2, 2);
+  if (a.rude.length || a.blame.length) return "annoyed";
+  if (a.idioms.length || a.jargon.length) return "confused";
+  if (a.w > q.max * 1.3) return "impatient";
+  if (a.casual.length) return "concerned";
+  if (probing) return S.rapport <= -2 ? "annoyed" : "thinking";
+  if (ok) return S.rapport <= -1 ? "concerned" : (a.total >= .92 ? "impressed" : "happy");
+  return S.rapport <= -2 ? "annoyed" : S.rapport <= -1 ? "concerned" : "thinking";
+}
 function send(){
   const ta = document.getElementById("answer"); if (!ta || !ta.value.trim()) return;
-  stopListening();
+  stopListening(); clearTimeout(liveTimer); liveHits = 0;
   const sc = S.sc, q = sc.qs[S.i], text = ta.value.trim();
-  const a = scoreAnswer(sc, q, text);
-  S.answers.push(a); S.history.push({who:"me", text});
-  const ok = a.content >= .5 && a.w >= q.min * .6 && !a.blame.length && !a.rude.length;
-  S.mood = ok ? "good" : "weak"; S.reacted = true;
-  let react = (ok ? sc.good : sc.weak)[S.i % 4];
-  if (a.idioms.length && sc.checkIdioms) react = `Sorry, I don’t know this expression, “${a.idioms[0]}”. What do you mean exactly? Anyway.`;
-  if (sc.strictLength && a.w > q.max * 1.3) react = "Ah, we’re almost at my floor, so let me be quick.";
-  S.i++;
-  const line = S.i < sc.qs.length ? `${react} ${sc.qs[S.i].q}` : `${react} ${sc.closing}`;
-  if (S.i >= sc.qs.length) S.done = true;
+  S.history.push({who:"me", text});
+  let a, probe = null, judge = null;
+  if (S.probing) {
+    const pa = scoreAnswer(sc, q, text);
+    const prev = S.answers[S.i];
+    a = scoreAnswer(sc, q, prev.text, text); a.probeQ = prev.probeQ;
+    S.probing = false;
+    const gained = a.hits.some(h => h > 0 && h < 1);
+    judge = {...pa, content: gained ? 1 : pa.content, total: gained ? .9 : pa.total, w: Math.max(pa.w, q.min)};
+  } else {
+    a = scoreAnswer(sc, q, text);
+    probe = pickProbe(sc, q, a);
+  }
+  S.answers[S.i] = a;
+  const j = judge || a;
+  const ok = j.content >= .5 && j.w >= q.min * .6 && !j.blame.length && !j.rude.length;
+  S.mood = reactionMood(sc, q, j, !!probe, ok); S.reacted = true;
+  let react = (ok && !probe ? sc.good : sc.weak)[(S.i + (a.extra ? 1 : 0)) % 4];
+  if (j.idioms.length && sc.checkIdioms) react = `Sorry, I don’t know this expression, “${j.idioms[j.idioms.length-1]}”. What do you mean exactly?`;
+  if (sc.strictLength && j.w > q.max * 1.3) react = "Ah, we’re running out of floors, so let me be quick.";
+  let line;
+  if (probe) { a.probeQ = probe; S.probing = true; line = `${react} ${probe}`; }
+  else {
+    S.i++;
+    if (S.i >= sc.qs.length) { S.done = true; S.duration = Date.now() - S.startedAt; line = `${react} ${sc.closing}`; }
+    else line = `${react} ${sc.qs[S.i].q}`;
+  }
   S.history.push({who:"char", text:line});
   render(); say(line, sc.who);
 }
 
 function finish(){
   silence();
+  if (!S.duration) S.duration = Date.now() - S.startedAt;
   const sc = S.sc, r = scoreFloor(sc, S.answers);
   S.result = r; S.prevBest = P.best[sc.floor];
   P.best[sc.floor] = Math.max(S.prevBest ?? 0, r.overall);
   P.attempts++;
   if (r.fillers === 0 && r.avgWords >= 10) P.fluent = true;
   saveProgress();
+  S.sendState = FORM ? "sending" : "off";
   view = "results"; render();
+  if (FORM) submitResult(sc, r).then(st => { S.sendState = st; const n = document.getElementById("sendstate"); if (n) n.replaceWith(sendStateEl()); });
+}
+function sendStateEl(){
+  const st = S.sendState;
+  if (st === "off") return el("span",{id:"sendstate"});
+  const txt = st === "sending" ? "Sending your result to your trainer…" : st === "sent" ? "✓ Result sent to your trainer." : "Your result couldn’t be sent. Check your internet connection.";
+  const n = el("p",{id:"sendstate",style:`margin:0 0 18px;font-size:.95rem;color:${st==="failed"?"var(--warn)":"var(--muted)"}`}, txt);
+  if (st === "failed") n.append(" ", el("button",{class:"linkbtn",text:"Try again",onclick:()=>{ S.sendState="sending"; n.replaceWith(sendStateEl()); submitResult(S.sc,S.result).then(x=>{ S.sendState=x; const m=document.getElementById("sendstate"); if (m) m.replaceWith(sendStateEl()); }); }}));
+  return n;
 }
 
 function renderResults(app){
@@ -784,6 +1182,7 @@ function renderResults(app){
                   "You’re on your way. Read the tips and the example answers, then try again.";
   if (S.prevBest != null && r.overall > S.prevBest) app.append(el("p",{class:"verdict",style:"margin-bottom:6px",text:`New best, up from ${S.prevBest}.`}));
   app.append(el("p",{class:"verdict",text:verdict}));
+  app.append(sendStateEl());
 
   const res = el("div",{class:"res"});
   const dims = el("div",{class:"dims"});
@@ -795,7 +1194,8 @@ function renderResults(app){
   res.append(dims);
   res.append(el("div",{class:"speech"},
     el("div",{class:"stat"}, el("b",{text:String(r.avgWords)}), el("span",{text:"Words per answer"})),
-    el("div",{class:"stat"}, el("b",{text:String(r.fillers)}), el("span",{text:"Filler words"}))));
+    el("div",{class:"stat"}, el("b",{text:String(r.fillers)}), el("span",{text:"Filler words"})),
+    el("div",{class:"stat"}, el("b",{text:fmtTime(S.duration||0)}), el("span",{text:"Conversation time"}))));
 
   if (r.tips.length) { res.append(el("h2",{text:"Top tips"})); const ul = el("ul"); r.tips.forEach(t=>ul.append(el("li",{text:t}))); res.append(ul); }
 
@@ -803,11 +1203,13 @@ function renderResults(app){
   r.answers.forEach((a,i)=>{
     const q = sc.qs[i];
     const checks = el("ul",{class:"checks"});
-    q.points.forEach((p,j)=>checks.append(el("li",{class:a.hits[j]?"hit":"miss",text:p.label})));
+    q.points.forEach((p,j)=>checks.append(el("li",{class:a.hits[j]>=1?"hit":a.hits[j]>0?"part":"miss",text:p.label+(a.hits[j]>0&&a.hits[j]<1?" (only after a follow-up)":"")})));
     const d = el("details",{class:"ans"},
       el("summary",{}, el("span",{text:`Question ${i+1}`}), el("span",{text:Math.round(a.total*100)+" / 100"})),
       el("p",{class:"q",text:q.q}),
       el("p",{class:"yours",text:"You said: “"+a.text+"”"}),
+      a.extra ? el("p",{class:"q",text:"Follow-up: "+(a.probeQ||"")}) : null,
+      a.extra ? el("p",{class:"yours",text:"You said: “"+a.extra+"”"}) : null,
       checks,
       ...a.flags.map(f=>el("p",{class:"flag",text:f})),
       el("div",{class:"model"}, el("b",{text:"A strong answer could be"}), el("span",{text:q.model})));
@@ -817,7 +1219,7 @@ function renderResults(app){
   app.append(res);
 
   const next = SCENARIOS.find(s => s.floor === sc.floor+1);
-  const start = s => { S = {sc:s, i:0, answers:[], history:[{who:"char",text:s.qs[0].q}], done:false, mood: s.floor===4 ? "weak" : "neutral"}; view="brief"; render(); };
+  const start = s => { S = newSession(s); view="brief"; render(); };
   app.append(el("div",{class:"row",style:"margin-top:32px"},
     next && unlocked(next.floor) ? el("button",{class:"primary",text:`Go to floor ${next.floor}`,onclick:()=>start(next)}) : null,
     el("button",{class:"ghost",text:"Retry this floor",onclick:()=>start(sc)}),
