@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Floor by Floor – office role-play</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F4F6; --surface:#FFFFFF; --ink:#16202A; --muted:#5D6B78; --line:#D5DCE2;
+  --board:#22303C; --board-ink:#E9EEF2; --board-muted:#93A3B1; --board-line:#34444F;
+  --lit:#F2B33D; --lit-ink:#2A1C00; --good:#2E7D5B; --warn:#B5452B; --me:#22303C; --me-ink:#F2F4F6;
+  --sans:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --cond:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#11171D; --surface:#1A222A; --ink:#E7ECF0; --muted:#95A3AF; --line:#2C3742;
+    --board:#0B1015; --board-ink:#E7ECF0; --board-muted:#8494A2; --board-line:#202B34;
+    --good:#5FB98C; --warn:#E58B6F; --me:#33475A; --me-ink:#F2F4F6; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#11171D; --surface:#1A222A; --ink:#E7ECF0; --muted:#95A3AF; --line:#2C3742;
+  --board:#0B1015; --board-ink:#E7ECF0; --board-muted:#8494A2; --board-line:#202B34;
+  --good:#5FB98C; --warn:#E58B6F; --me:#33475A; --me-ink:#F2F4F6; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--paper);z-index:10}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--lit);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:28px 20px 48px}
+h1,h2,h3{font-family:var(--cond);font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(2.4rem,6vw,3.4rem);letter-spacing:-.01em}
+.lede{color:var(--muted);max-width:58ch;margin:10px 0 28px}
+.notice{border:1px solid var(--warn);color:var(--warn);padding:12px 16px;border-radius:8px;margin:0 0 20px}
+[hidden]{display:none!important}
+
+.board{background:var(--board);color:var(--board-ink);border-radius:14px;padding:8px 0;overflow:hidden}
+.board-head{display:flex;justify-content:space-between;align-items:baseline;padding:14px 22px 10px;font-family:var(--cond);font-size:1.05rem;color:var(--board-muted)}
+.floor{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;width:100%;padding:14px 22px;background:none;border:0;border-top:1px solid var(--board-line);text-align:left;color:var(--board-ink)}
+.floor:not([disabled]):hover{background:rgba(255,255,255,.04)}
+.floor[disabled]{cursor:not-allowed}
+.btn-num{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-family:var(--cond);font-weight:700;font-size:1.5rem;border:2px solid var(--board-line);color:var(--board-muted)}
+.floor:not([disabled]) .btn-num{border-color:var(--lit);color:var(--lit);box-shadow:0 0 14px rgba(242,179,61,.25)}
+.floor.passed .btn-num{background:var(--lit);color:var(--lit-ink)}
+.f-title{font-family:var(--cond);font-size:1.35rem;font-weight:600;line-height:1.15}
+.f-meta{color:var(--board-muted);font-size:.95rem}
+.f-status{font-family:var(--cond);font-size:1.1rem;color:var(--board-muted);text-align:right;white-space:nowrap}
+.floor:not([disabled]) .f-status{color:var(--board-ink)}
+
+.stats{display:flex;flex-wrap:wrap;gap:28px;margin:28px 0 8px;align-items:flex-start}
+.stat b{display:block;font-family:var(--cond);font-size:2.2rem;line-height:1}
+.stat span{color:var(--muted);font-size:.95rem}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.badge{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.9rem;background:var(--surface)}
+.badge.off{opacity:.45}
+.settings{margin-top:32px;display:grid;gap:12px;color:var(--muted);font-size:.95rem}
+.settings label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.settings select{border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--surface)}
+.linkbtn{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;justify-self:start}
+
+.back{background:none;border:0;color:var(--muted);padding:0;margin-bottom:18px}
+.back:hover{color:var(--ink)}
+.place{font-family:var(--cond);color:var(--muted);font-size:1.15rem}
+.brief{display:grid;gap:18px;margin:22px 0 26px}
+.brief section{border-left:3px solid var(--lit);padding-left:16px}
+.brief h3{font-size:1.15rem;margin-bottom:2px}
+.brief p{margin:0;max-width:62ch}
+.person{display:flex;gap:14px;align-items:center;margin-top:18px}
+.avatar{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:var(--cond);font-weight:600;font-size:1.2rem;flex:none}
+.person b{display:block;font-family:var(--cond);font-size:1.25rem;font-weight:600}
+.person span{color:var(--muted);font-size:.95rem}
+.primary{background:var(--lit);color:var(--lit-ink);border:0;border-radius:10px;padding:13px 24px;font-weight:600}
+.primary[disabled]{opacity:.5;cursor:default}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:12px 20px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+
+.scene-top{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--paper);padding:12px 0;z-index:5;border-bottom:1px solid var(--line)}
+.turns{font-family:var(--cond);font-size:1.1rem;color:var(--muted)}
+.goal{font-size:.95rem;color:var(--muted);margin:14px 0 6px}
+.chat{display:flex;flex-direction:column;gap:14px;padding:18px 0 8px}
+.msg{display:flex;gap:10px;align-items:flex-end;max-width:88%}
+.msg .avatar{width:34px;height:34px;font-size:.95rem}
+.bubble{background:var(--surface);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:10px 14px;white-space:pre-wrap}
+.msg.me{align-self:flex-end;flex-direction:row-reverse}
+.msg.me .bubble{background:var(--me);color:var(--me-ink);border-color:transparent;border-radius:14px 14px 4px 14px}
+.who{font-size:.8rem;color:var(--muted);margin-bottom:3px}
+.composer{position:sticky;bottom:0;background:var(--paper);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.composer textarea{width:100%;min-height:84px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;background:var(--surface);color:var(--ink)}
+.partial{color:var(--muted);font-style:italic;min-height:1.4em;font-size:.95rem;margin:4px 2px}
+.mic{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--lit);background:none;border-radius:999px;padding:10px 18px;font-weight:600}
+.mic.on{background:var(--warn);border-color:var(--warn);color:#fff}
+.mic .dot{width:10px;height:10px;border-radius:50%;background:var(--lit)}
+.mic.on .dot{background:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.mic.on .dot{animation:none}}
+.sound{background:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.9rem}
+.err{color:var(--warn);font-size:.95rem;margin:6px 0}
+
+.score{display:flex;align-items:baseline;gap:14px;margin:18px 0 6px;flex-wrap:wrap}
+.score b{font-family:var(--cond);font-size:5rem;line-height:1}
+.score span{font-family:var(--cond);font-size:1.4rem;color:var(--muted)}
+.verdict{max-width:60ch;margin:0 0 22px}
+.dims{display:grid;gap:14px;margin-bottom:28px}
+.dim-head{display:flex;justify-content:space-between;font-weight:600}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:var(--lit)}
+.dim p{margin:0;color:var(--muted);font-size:.95rem}
+.res h2{font-size:1.6rem;margin:28px 0 12px}
+.res ul{padding-left:20px;margin:0}
+.res li{margin-bottom:6px}
+.speech{display:flex;flex-wrap:wrap;gap:28px}
+details.ans{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+details.ans summary{cursor:pointer;font-weight:600;display:flex;justify-content:space-between;gap:12px}
+details.ans summary span:last-child{font-family:var(--cond);color:var(--muted);white-space:nowrap}
+.q{color:var(--muted);margin:10px 0 4px}
+.yours{font-style:italic;margin:0 0 10px}
+.checks{list-style:none;padding:0!important;margin:0 0 10px!important}
+.checks li{padding-left:24px;position:relative}
+.checks li::before{position:absolute;left:0;font-weight:700}
+.checks li.hit::before{content:"✓";color:var(--good)}
+.checks li.miss::before{content:"✗";color:var(--warn)}
+.flag{color:var(--warn);font-size:.95rem;margin:0 0 6px}
+.model{border-left:3px solid var(--good);padding-left:12px;margin-top:10px}
+.model b{display:block;font-size:.9rem;color:var(--muted);font-weight:600}
+.stage{position:relative;aspect-ratio:16/9;border-radius:14px 14px 0 0;overflow:hidden;background:#C9D2DA;margin-top:14px}
+.stage svg.layer{position:absolute;inset:0;width:100%;height:100%;display:block}
+.charwrap{position:absolute;left:50%;bottom:0;height:90%;aspect-ratio:200/260;transform:translateX(-50%)}
+.charwrap svg{width:100%;height:100%;display:block}
+.callwin{position:absolute;left:25%;top:8.9%;width:50%;height:66.7%;overflow:hidden}
+.callwin .charwrap{height:88%}
+.chr .blink{animation:blink 4.5s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.chr .m-open{opacity:0}
+.chr.talking .m-shut{animation:talkA .32s steps(1) infinite}
+.chr.talking .m-open{animation:talkB .32s steps(1) infinite}
+@keyframes talkA{0%{opacity:1}50%{opacity:0}}
+@keyframes talkB{0%{opacity:0}50%{opacity:1}}
+.chr{transition:transform .3s}
+.chr.react{animation:nod .5s}
+@keyframes nod{40%{transform:translateY(2%)}}
+@media (prefers-reduced-motion:reduce){.chr .blink,.chr.talking .m-shut,.chr.talking .m-open,.chr.react{animation:none}.chr .m-open{opacity:0}}
+.dialog{background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:16px 20px 18px;position:relative}
+.nameplate{display:inline-block;background:var(--board);color:var(--board-ink);font-family:var(--cond);font-weight:600;font-size:1.05rem;padding:3px 12px;border-radius:6px;margin-bottom:8px}
+.nameplate span{color:var(--board-muted);font-weight:500;margin-left:6px}
+.dialog p{margin:0;font-size:1.1rem;max-width:68ch}
+.youchip{font-size:.92rem;color:var(--muted);margin:0 0 10px;font-style:italic}
+details.log{margin:14px 0 0;color:var(--muted);font-size:.95rem}
+details.log summary{cursor:pointer}
+details.log .chat{padding-top:10px}
+@media (max-width:560px){
+  .stage{aspect-ratio:4/3}
+  .floor{grid-template-columns:auto 1fr;gap:14px;padding:14px 16px}
+  .f-status{grid-column:2;text-align:left}
+  .btn-num{width:44px;height:44px;font-size:1.3rem}
+  .msg{max-width:96%}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+/* =========================================================
+   CONTENT
+   Edit the scenarios below to add or change floors.
+   Each question has "points": things a good answer should
+   include, detected with simple word patterns.
+   ========================================================= */
+const DAYS = "monday|tuesday|wednesday|thursday|friday|saturday|sunday";
+const MONTHS = "january|february|march|april|june|july|august|september|october|november|december|jan|feb|aug|sept|oct|nov|dec";
+const DATE = new RegExp(`\\b(${DAYS}|${MONTHS}|tomorrow|today|tonight|eod|end of (the )?(day|week)|next week|this week|\\d{1,2}(st|nd|rd|th)|\\d{1,2}[/.-]\\d{1,2}|in \\d+ days?|in (two|three|four|five|six|seven) days)\\b`, "i");
+const NAME = /\b(i'm|i am|my name|myself|this is)\b/i;
+const OWN = /\b(i will|i'll|we will|we'll|i take|i'm (going to|working|handling)|i commit|i've (already|started)|my responsibility|i should have|i could have)\b/i;
+const THANKS = /\b(thank|thanks|appreciate|grateful)/i;
+
+const SCENARIOS = [
+ { floor:1, place:"Cafeteria", title:"First-day ice breaker", formality:"Casual", formal:false,
+   who:{name:"Priya Nair", role:"Teammate, UI developer", initials:"PN", look:{hair:"long", hc:"#2B1D16", skin:"#C68B59", glasses:false}, color:"#2E7D74", pitch:1.15, v:0},
+   setting:"It’s your first morning. You’re getting tea in the cafeteria when a colleague from your new team walks over.",
+   goal:"Introduce yourself, show interest in her, and keep the small talk going.",
+   focus:"Friendliness, answering fully, asking questions back",
+   good:["Oh nice!","That’s lovely.","Ha, nice.","Oh, interesting!"], weak:["Oh, okay.","Ah, I see.","Hmm, okay.","Right."],
+   closing:"Great chatting with you! Let’s grab lunch together sometime this week.",
+   qs:[
+    { q:"Hi! You must be the new joinee. I saw your name in the team email. I’m Priya. How’s your first day going so far?", min:10, max:45,
+      points:[{label:"Tells her your name", re:NAME},{label:"Says how the day is going", re:/\b(good|great|fine|nice|exciting|excited|busy|nervous|well|okay|ok|interesting|smooth|amazing|overwhelming)\b/i},{label:"Greets her back (nice to meet you)", re:/(nice|pleasure|glad|good|happy|great) (to )?meet|nice meeting|hi priya|hello priya/i}],
+      model:"Hi Priya, nice to meet you! I’m Rohan. It’s going well, a little overwhelming with all the new names, but everyone’s been really welcoming." },
+    { q:"So where are you from, and what were you doing before you joined us?", min:15, max:60,
+      points:[{label:"Says where you’re from", re:/\b(from|grew up|born|live|living|based|hometown)\b/i},{label:"Mentions what you did before", re:/\b(worked|working|studied|studying|college|university|graduated|degree|internship|intern|company|job|experience|fresher|course)\b/i}],
+      model:"I’m from Cuttack, so not too far. Before this I worked for two years as a front-end developer at a small startup, mostly building dashboards." },
+    { q:"What will you be working on in the team?", min:10, max:55,
+      points:[{label:"Describes your role or project", re:/\b(project|module|work on|working on|role|developer|tester|testing|analyst|design|frontend|front-end|backend|back-end|support|app|feature)\b/i},{label:"Shows enthusiasm", re:/\b(excited|looking forward|interested|keen|happy|can't wait|eager|glad|enjoy)\b/i}],
+      model:"I’ll be on the payments module with Arjun’s group. I’m really looking forward to it, because I haven’t worked on payments before." },
+    { q:"I’ve been here two years. Do you have any questions for me?", min:8, max:50,
+      points:[{label:"Asks her a question back", re:/\?|\b(what|how|which|when|where|who|could you|can you|do you|would you|is there|are there|any tips)\b/i},{label:"Thanks her or shows appreciation", re:/\b(thank|thanks|appreciate|that's kind|that's nice|sweet of you)\b/i}],
+      model:"Thanks, that’s kind of you! What’s one thing you wish someone had told you in your first week? And where does the team usually go for lunch?" }
+   ]},
+ { floor:2, place:"Meeting room", title:"Introducing yourself to the team", formality:"Semi-formal", formal:true,
+   who:{name:"Arjun Mehta", role:"Team lead", initials:"AM", look:{hair:"short", hc:"#1D1612", skin:"#B07A4F", glasses:false}, color:"#4A5FA8", pitch:0.9, v:1},
+   setting:"Your team’s weekly stand-up. Six people are around the table and the team lead turns to you.",
+   goal:"Give a clear, confident self-introduction and answer follow-up questions concisely.",
+   focus:"A structured introduction, conciseness, confidence in front of a group",
+   good:["Great, thanks.","That’s helpful.","Good to know.","Thanks, that’s clear."], weak:["Okay. A little more detail next time would help.","Alright.","Hmm, okay.","Okay, thanks."],
+   closing:"Thanks. Welcome to the team. Everyone is glad to have you, and you can reach out to any of us anytime.",
+   qs:[
+    { q:"Everyone, we have a new member joining us today. Over to you. Could you give the team a quick introduction?", min:30, max:110,
+      points:[{label:"Greets the group", re:/\b(hello|hi|good morning|good afternoon|everyone|all|team)\b/i},{label:"Says your name", re:NAME},{label:"Mentions your background", re:/\b(worked|experience|years?|studied|graduated|degree|previous|before|background|fresher|college)\b/i},{label:"Says your role in this team", re:/\b(join|joined|joining|role|as a|as an|position|will be|i'll be|working on|work on)\b/i}],
+      model:"Good morning, everyone. I’m Ananya. I’ve joined as a QA engineer. Before this I spent three years testing banking apps at Infosys. I’ll be working on the payments module, and I’m looking forward to working with all of you." },
+    { q:"Thanks. What did you work on before this, and what did you learn there?", min:20, max:90,
+      points:[{label:"Describes previous work", re:/\b(worked|working|project|built|tested|handled|managed|developed|designed|supported|client|team)\b/i},{label:"Says what you learned", re:/\b(learn|learned|learnt|taught me|gained|understood|realised|realized|improved|skills?)\b/i}],
+      model:"I worked on a mobile banking app, mainly on test automation. The biggest thing I learned was how important it is to involve testers early, because finding issues late is much more expensive." },
+    { q:"What would you say are your main strengths?", min:15, max:80,
+      points:[{label:"Names a clear strength", re:/\b(good at|strength|strong|skilled|experience in|expert|comfortable with|i can|able to|detail|organi[sz]ed|quick learner|problem solving)\b/i},{label:"Backs it up with an example", re:/\b(for example|for instance|such as|like when|once|in my last|previous|during|when i)\b/i}],
+      model:"I’m very detail-oriented. For example, in my last project I found a rounding error in interest calculations that had been missed for months." },
+    { q:"How do you prefer to get feedback and communicate with the team?", min:12, max:70,
+      points:[{label:"States a preference", re:/\b(prefer|like|best|comfortable|works best|i'd like|helpful)\b/i},{label:"Names a channel or format", re:/\b(email|chat|slack|teams|call|meeting|one-on-one|one on one|1:1|face to face|directly|in person|written|message|stand-up|standup)\b/i}],
+      model:"I prefer direct, specific feedback, ideally in a quick one-on-one. For day-to-day questions, a Teams message works best for me." }
+   ]},
+ { floor:3, place:"Project manager’s cabin", title:"Status update under pressure", formality:"Professional", formal:true, checkBlame:true,
+   who:{name:"Meera Iyer", role:"Project manager", initials:"MI", look:{hair:"bun", hc:"#1F1511", skin:"#A8714A", glasses:true}, color:"#8A4F9E", pitch:1.05, v:2},
+   setting:"Your login module is two days behind because another team delivered an API late. The client demo is on Friday.",
+   goal:"Give a clear status, explain the delay without blaming anyone, give a specific new date and say what help you need.",
+   focus:"Clarity, ownership, solutions rather than excuses, specific dates",
+   good:["Okay, that’s clear.","Good.","Right, that helps.","Okay."], weak:["That’s a bit vague. I need specifics.","Hmm. I’ll need more detail than that.","Okay, but please be more specific.","I need a clearer answer than that."],
+   closing:"Okay. Send me a short written update today with the new date, and keep me posted every day until the demo.",
+   qs:[
+    { q:"Thanks for coming in. I have ten minutes. Where are we on the login module? The client demo is on Friday.", min:15, max:70,
+      points:[{label:"Gives current progress", re:/\b(percent|%|done|completed|complete|finished|progress|remaining|pending|left|ready)\b/i},{label:"Says clearly that it’s behind", re:/\b(behind|delay|delayed|late|slipped|two days|2 days)\b/i}],
+      model:"The login module is about 70% done. The screens are complete, but integration is two days behind schedule." },
+    { q:"Why is it behind?", min:15, max:70,
+      points:[{label:"Explains the reason (the late API)", re:/\b(api|another team|other team|dependency|integration|received late|arrived late|delivered late|came late)\b/i},{label:"Takes ownership", re:OWN}],
+      model:"The authentication API from the platform team arrived two days late, so integration started late. I should have flagged the risk earlier, and I’ll do that from now on." },
+    { q:"When can you realistically finish it?", min:8, max:50,
+      points:[{label:"Gives a specific day or date", re:DATE},{label:"Commits to it", re:/\b(confident|realistic|commit|will be ready|will finish|can deliver|can finish|will complete|i'll finish|it'll be ready|it will be ready)\b/i}],
+      model:"I can have it complete and tested by Wednesday evening. I’m confident in that date." },
+    { q:"Is there any risk we miss the Friday demo?", min:12, max:70,
+      points:[{label:"Names the risk honestly", re:/\b(risk|if|depend|chance|possible|might|issue|testing|bugs?)\b/i},{label:"Offers a backup plan", re:/\b(backup|plan b|mitigat|fallback|in case|if needed|extra|parallel|prioriti|mock|workaround|demo version|buffer)\b/i}],
+      model:"The only risk is if testing finds major issues. As a backup, I can prepare a demo version with test data, so the demo goes ahead either way." },
+    { q:"What do you need from me?", min:8, max:60,
+      points:[{label:"Makes a specific request", re:/\b(need|could you|can you|would help|support|request|approval|resource|access|follow up|escalate|talk to|speak to|tester)\b/i},{label:"Thanks her", re:THANKS}],
+      model:"Could you ask the platform team to prioritise one fix we need by tomorrow? And if possible, one extra tester on Thursday. Thank you." }
+   ]},
+ { floor:4, place:"Conference room", title:"Handling an unhappy client", formality:"Formal", formal:true, checkBlame:true, checkJargon:true, needPolite:true,
+   who:{name:"David Chen", role:"Client, Head of Product at RetailCo", initials:"DC", look:{hair:"short", hc:"#222222", skin:"#E8C3A0", glasses:false}, color:"#A35A2A", pitch:0.85, v:3},
+   setting:"Last weekend, a bug in the checkout page your team shipped caused failures for half of Saturday. The client has asked for a meeting.",
+   goal:"Stay calm, acknowledge the impact, explain simply, and commit to clear next steps.",
+   focus:"Empathy, calm, accountability, plain language, concrete next steps",
+   good:["I appreciate that.","Okay. That’s helpful.","Alright, thank you.","Okay."], weak:["That doesn’t really answer my question.","Hmm. I need more than that.","I’m still not convinced.","That’s not very reassuring."],
+   closing:"Okay. I appreciate the honesty. Send me that report, and let’s make sure this doesn’t happen again.",
+   qs:[
+    { q:"I’ll be honest, I’m not happy. Our checkout page was failing for half of Saturday. What happened?", min:25, max:100,
+      points:[{label:"Apologises or shows empathy", re:/\b(sorry|apolog|understand|regret|frustrat|i hear you|impact|unacceptable)/i},{label:"Explains what happened simply", re:/\b(bug|issue|error|problem|release|update|change|caused|because|root cause)\b/i}],
+      model:"I’m very sorry, David. I understand this hurt your sales on a busy day. A change in our last update caused the payment step to fail for some customers." },
+    { q:"How did this get past your testing?", min:20, max:90,
+      points:[{label:"Admits the gap honestly", re:/\b(missed|gap|didn't (catch|cover|test)|did not (catch|cover|test)|should have|not covered|was not tested|wasn't tested|overlooked|we failed)\b/i},{label:"Takes ownership", re:OWN}],
+      model:"Honestly, our tests didn’t cover that payment combination. That was a gap in our testing, and we take responsibility for it." },
+    { q:"What have you done to fix it?", min:15, max:80,
+      points:[{label:"Says it’s fixed", re:/\b(fixed|resolved|patched|rolled back|rollback|restored|working now|is live|corrected)\b/i},{label:"Says how you confirmed the fix", re:/\b(tested|verified|monitor|monitoring|checked|confirmed)\b/i}],
+      model:"We fixed it on Sunday morning, and checkout has worked normally since. We tested every payment method and we’re monitoring it closely." },
+    { q:"How do I know this won’t happen again?", min:20, max:90,
+      points:[{label:"Describes a prevention step", re:/\b(automated|test cases?|additional tests?|more tests|review|process|checklist|monitoring|alerts?|prevent|going forward|from now on)\b/i},{label:"Makes a clear commitment", re:/\b(we will|we'll|i will|i'll|commit|ensure|make sure)\b/i}],
+      model:"We’ve added automated tests for every payment option, and an alert that warns us within minutes if checkout fails. I’ll personally review each release before it goes live." },
+    { q:"Alright. What happens next?", min:12, max:70,
+      points:[{label:"Gives a next step", re:/\b(report|update|send|share|call|meeting|follow up|review)\b/i},{label:"Gives a timeline", re:DATE},{label:"Thanks him", re:THANKS}],
+      model:"I’ll send you a written report with the cause and the fixes by Wednesday, and I’d like a short call next week to review it. Thank you for your patience." }
+   ]},
+ { floor:5, place:"Lift", title:"Thirty seconds with the Director", formality:"Respectful, brief", formal:true, strictLength:true,
+   who:{name:"Kavita Rao", role:"Director of Delivery", initials:"KR", look:{hair:"bob", hc:"#3A2A22", skin:"#9C6644", glasses:true}, color:"#2F6E8F", pitch:1.0, v:4},
+   setting:"You step into the lift on the ground floor. The Director of Delivery steps in with you. You have a few floors.",
+   goal:"Introduce yourself briefly, describe your work in a sentence or two, and leave a good impression.",
+   focus:"Brevity, confidence, a crisp description of your work",
+   good:["Interesting.","Good.","Nice.","Good to hear."], weak:["I see.","Hmm, okay.","Right.","Okay."],
+   closing:"That’s a thoughtful idea. This is my floor. Nice meeting you, and let’s talk more sometime.",
+   qs:[
+    { q:"Good morning. I don’t think we’ve met. Are you new on the fourth floor?", min:8, max:40,
+      points:[{label:"Greets her", re:/\b(good morning|morning|hello|hi|yes)\b/i},{label:"Says your name", re:NAME},{label:"Mentions your team or role", re:/\b(team|joined|join|role|developer|engineer|analyst|tester|designer|qa|payments|module|project)\b/i}],
+      model:"Good morning, yes. I’m Rahul. I joined the payments team as a developer two weeks ago." },
+    { q:"Welcome. What are you working on?", min:10, max:45,
+      points:[{label:"Names your project", re:/\b(project|module|feature|app|system|working on|building|testing)\b/i},{label:"Says why it matters", re:/\b(help|helps|so that|improve|customers?|users?|clients?|faster|reduce|save|better|easier)\b/i}],
+      model:"I’m building the new refund feature, so customers get their money back in one day instead of five." },
+    { q:"Good to know. If you could change one thing to help your team work better, what would it be?", min:12, max:50,
+      points:[{label:"Gives a concrete suggestion", re:/\b(more|better|clearer|regular|shared|documentation|process|tool|meeting|feedback|onboarding|communication|automat|checklist)\b/i},{label:"Gives the reason", re:/\b(because|so that|so we|which would|that would|it would|to help|to reduce|to avoid|to save)\b/i}],
+      model:"I’d create a shared onboarding guide for our APIs, because new joiners spend days finding information that could take an hour." }
+   ]},
+ { floor:6, place:"Video call room", title:"Negotiating with a foreign partner", formality:"Formal, international", formal:true, checkIdioms:true, needPolite:true,
+   who:{name:"Klaus Weber", role:"Partner, engineering lead in Berlin", initials:"KW", look:{hair:"short", hc:"#9A9A9A", skin:"#F0CDB0", glasses:true}, color:"#5B6770", pitch:0.8, v:5},
+   setting:"Your team needs to move a delivery date by one week and wants the partner to take on part of the testing. You’re on a video call with Berlin.",
+   goal:"Explain the change precisely in plain international English and agree on who does what.",
+   focus:"Plain English without idioms, exact dates, clear responsibilities",
+   good:["Good, this is clear.","Okay. Understood.","Thank you, this is precise.","Good."], weak:["I am not sure I understand. Please be more precise.","Sorry, what do you mean exactly?","This is not clear for me.","Please explain more concretely."],
+   closing:"Good. Please send this in writing today. Thank you, and goodbye.",
+   qs:[
+    { q:"Good afternoon. Thank you for joining. I read your email about the timeline. Please explain me exactly what changes, and why.", min:20, max:90,
+      points:[{label:"States the change (one week later)", re:/\b(move|moving|shift|postpone|delay|reschedul|one week|1 week|seven days|a week)/i},{label:"Gives the reason", re:/\b(because|due to|reason|since)\b/i}],
+      model:"Good afternoon, Klaus. We need to move the delivery by one week, from 10 March to 17 March. The reason is that the security review found two issues we must fix first." },
+    { q:"So the new date is which date exactly?", min:3, max:30,
+      points:[{label:"Gives an exact date", re:new RegExp(`\\b(${MONTHS}|march|may|\\d{1,2}(st|nd|rd|th)|\\d{1,2}[/.-]\\d{1,2}|${DAYS})\\b`,"i")}],
+      model:"The new date is Monday, 17 March." },
+    { q:"And what do you want my team to do in the testing?", min:15, max:80,
+      points:[{label:"Names a specific testing task", re:/\b(test|testing|regression|integration|acceptance|uat|scenarios?|cases?|module|payment|login|api)\b/i},{label:"Splits who does what", re:/\b(your team|our team|we will|we'll|you will|split|share|responsib)/i}],
+      model:"We would like your team to test the integration with your billing system. Our team will test everything else, and we will send you the test cases by Friday." },
+    { q:"My team is already busy. What do we get from this?", min:15, max:80,
+      points:[{label:"Explains the benefit to them", re:/\b(earlier|faster|quality|fewer|less|benefit|advantage|reduce|problems)\b/i},{label:"Offers something in return", re:/\b(offer|provide|support|help|in return|we can also|we will also|we'll also)\b/i}],
+      model:"Your team knows the billing system best, so you will find problems faster, and there will be fewer issues after launch. In return, we will provide one developer to support your team during testing." },
+    { q:"Okay. Please summarise what we agreed.", min:20, max:90,
+      points:[{label:"Signals a summary", re:/\b(so|summari[sz]e|in summary|we agreed|agreed|to confirm|confirm)\b/i},{label:"Repeats the date", re:DATE},{label:"Says who does what", re:/\b(your team|our team|we will|we'll|you will)\b/i},{label:"Confirms follow-up in writing", re:/\b(email|send|write|writing|document|minutes)\b/i}],
+      model:"To confirm: delivery moves to 17 March. Your team tests the billing integration, and our team tests the rest. We send the test cases by Friday, and I will email you this summary today. Thank you." }
+   ]}
+];
+const PASS = 65;
+
+/* =========================================================
+   SCORING RULES
+   ========================================================= */
+const FILLER_RE = /\b(um+|uh+|erm+|hmm+|ah+|you know|basically|i mean|literally)\b/gi;
+const HEDGE_RE = /\b(i guess|not sure|i'm not sure|hopefully|i don't know|probably|maybe|kind of|sort of)\b/gi;
+const CASUAL_RE = /\b(yeah|yep|nope|gonna|wanna|gotta|dude|bro|cool|yaar|chill|kinda|sorta|lol|no worries)\b/gi;
+const BLAME_RE = /(not my fault|not our fault|their fault|their mistake|because of them|blame|nothing we could do|not on us)/gi;
+const JARGON_RE = /\b(stack trace|null pointer|exception|staging|prod|ci\/cd|pipeline|merge conflict|codebase|edge case|hotfix|regression)\b/gi;
+const IDIOM_RE = /(ballpark|touch base|on the same page|piece of cake|get the ball rolling|circle back|asap|hit the ground running|low[- ]hanging fruit|in the loop|ball is in your court|bite the bullet|cut corners|back to square one|go the extra mile|no[- ]brainer|run it by|ping you|bandwidth|deep dive|move the needle|win[- ]win|do the needful|prepone)/gi;
+const RUDE_RE = /\b(whatever|shut up|stupid|idiot|don't care|not my problem)\b/gi;
+const POLITE_RE = /\b(please|thank|thanks|sorry|apolog|appreciate|kindly|grateful|happy to|glad to|pleasure)/i;
+
+const norm = t => t.replace(/[’‘]/g,"'").replace(/\s+/g," ").trim();
+const words = t => t.split(/\s+/).filter(Boolean).length;
+const found = (re,t) => (t.match(re) || []).map(s=>s.toLowerCase());
+const clamp = (x,a=0,b=1) => Math.max(a,Math.min(b,x));
+
+function scoreAnswer(sc, q, raw){
+  const t = norm(raw), w = words(t);
+  const hits = q.points.map(p => p.re.test(t));
+  let content = w < 3 ? 0 : hits.filter(Boolean).length / hits.length;
+
+  let length;
+  if (w < q.min) length = w / q.min;
+  else if (w > q.max) length = sc.strictLength ? clamp(1 - (w-q.max)/q.max*1.5, .15) : clamp(1 - (w-q.max)/(q.max*2), .4);
+  else length = 1;
+
+  const fillers = found(FILLER_RE,t), hedges = found(HEDGE_RE,t);
+  const casual = sc.formal ? found(CASUAL_RE,t) : [];
+  const blame = sc.checkBlame ? found(BLAME_RE,t) : [];
+  const jargon = sc.checkJargon ? found(JARGON_RE,t) : [];
+  const idioms = sc.checkIdioms ? found(IDIOM_RE,t) : [];
+  const rude = found(RUDE_RE,t);
+
+  let tone = 1 - .15*casual.length - .4*blame.length - .15*jargon.length - .25*idioms.length - .5*rude.length;
+  tone = clamp(tone);
+  let conf = 1 - .2*hedges.length + (OWN.test(t) ? .1 : 0);
+  if (w < 5) conf = Math.min(conf, .5);
+  conf = clamp(conf);
+  const fluency = w ? clamp(1 - (fillers.length/w*100)/8) : 0;
+
+  const flags = [];
+  if (w < q.min*.8) flags.push(`Too short (${w} word${w===1?"":"s"}). Aim for about ${q.min}–${q.max}.`);
+  if (w > q.max) flags.push(`Too long (${w} words). Aim for about ${q.min}–${q.max}${sc.strictLength ? "; in a lift, brevity matters most" : ""}.`);
+  if (fillers.length) flags.push(`Filler words: ${[...new Set(fillers)].join(", ")}.`);
+  if (hedges.length) flags.push(`Unsure-sounding words: ${[...new Set(hedges)].join(", ")}.`);
+  if (casual.length) flags.push(`Too casual for this setting: ${[...new Set(casual)].join(", ")}.`);
+  if (blame.length) flags.push(`Sounds like blaming others: “${blame[0]}”. Focus on solutions instead.`);
+  if (jargon.length) flags.push(`Technical jargon the listener may not follow: ${[...new Set(jargon)].join(", ")}.`);
+  if (idioms.length) flags.push(`Idioms or local expressions a foreign partner may not understand: ${[...new Set(idioms)].join(", ")}.`);
+  if (rude.length) flags.push(`This may sound rude: ${[...new Set(rude)].join(", ")}.`);
+
+  return { text:raw, w, hits, content, length, tone, conf, fluency, fillers:fillers.length, hedges:hedges.length,
+    casual, blame, jargon, idioms, rude, flags, polite: POLITE_RE.test(t),
+    total: .5*content + .15*length + (.12*tone + .13*conf + .10*fluency) * clamp(w/q.min) };
+}
+
+function scoreFloor(sc, answers){
+  const avg = k => answers.reduce((a,x)=>a+x[k],0)/answers.length;
+  const anyPolite = answers.some(a=>a.polite);
+  const shortF = answers.reduce((a,x,i)=>a+clamp(x.w/sc.qs[i].min),0)/answers.length;
+  let tone = avg("tone")*shortF;
+  if (sc.needPolite && !anyPolite) tone *= .8;
+  const dims = [
+    {name:"Relevance", v:avg("content"), note:"Covered the key points each question was asking for."},
+    {name:"Clarity and length", v:avg("length"), note:"Answers were a suitable length for the situation."},
+    {name:"Tone and formality", v:tone, note:`Expected tone: ${sc.formality.toLowerCase()}.`},
+    {name:"Confidence", v:avg("conf")*shortF, note:"Few unsure-sounding words; took ownership where it mattered."},
+    {name:"Fluency", v:avg("fluency")*shortF, note:"Few filler words such as “um” or “basically”."}
+  ];
+  let overall = answers.reduce((a,x)=>a+x.total,0)/answers.length;
+  if (sc.needPolite && !anyPolite) overall -= .03;
+  overall = Math.round(clamp(overall)*100);
+
+  const tips = [];
+  const missed = []; answers.forEach((a,i)=>a.hits.forEach((h,j)=>{ if(!h) missed.push(sc.qs[i].points[j].label.toLowerCase()); }));
+  if (missed.length) tips.push({w:missed.length*2, t:`Cover every part of the question. You missed: ${missed.slice(0,3).join("; ")}${missed.length>3?" and more":""}.`});
+  const longs = answers.filter((a,i)=>a.w > sc.qs[i].max).length, shorts = answers.filter((a,i)=>a.w < sc.qs[i].min).length;
+  if (longs) tips.push({w:longs*(sc.strictLength?3:1.5), t:`${longs} answer${longs>1?"s were":" was"} too long. Lead with the main point, then stop.`});
+  if (shorts) tips.push({w:shorts*1.5, t:`${shorts} answer${shorts>1?"s were":" was"} too short. Add one detail or example to each answer.`});
+  const fill = answers.reduce((a,x)=>a+x.fillers,0); if (fill>=2) tips.push({w:fill, t:`You used ${fill} filler words. Pause silently instead of saying “um” or “basically”.`});
+  const hed = answers.reduce((a,x)=>a+x.hedges,0); if (hed>=2) tips.push({w:hed, t:`Words like “maybe” and “I guess” made you sound unsure. Say “I will” and give specifics.`});
+  if (answers.some(a=>a.blame.length)) tips.push({w:5, t:"Avoid blaming other teams. State the cause briefly, then focus on what you’ll do."});
+  if (answers.some(a=>a.idioms.length)) tips.push({w:5, t:"Replace idioms with plain words: “as soon as possible” becomes “by Friday”, “touch base” becomes “talk again”."});
+  if (answers.some(a=>a.casual.length)) tips.push({w:3, t:"Swap casual words like “yeah” and “gonna” for “yes” and “going to” in professional settings."});
+  if (answers.some(a=>a.jargon.length)) tips.push({w:3, t:"Explain technical issues in everyday language a non-technical listener can follow."});
+  if (sc.needPolite && !anyPolite) tips.push({w:4, t:"Add courtesy: “thank you”, “I’m sorry”, or “I appreciate your patience” go a long way here."});
+  tips.sort((a,b)=>b.w-a.w);
+  const words_ = answers.reduce((a,x)=>a+x.w,0);
+  return { overall, dims, tips: tips.slice(0,3).map(x=>x.t), answers, avgWords: Math.round(words_/answers.length), fillers: fill };
+}
+
+/* =========================================================
+   STORAGE
+   ========================================================= */
+function loadProgress(){
+  try { const v = JSON.parse(localStorage.getItem("fbf-free-progress") || "null"); if (v && v.best) return v; } catch(e){}
+  return { best:{}, attempts:0, fluent:false, trainer:false, lang:"en-IN", voice:true };
+}
+function saveProgress(){ try { localStorage.setItem("fbf-free-progress", JSON.stringify(P)); } catch(e){} }
+let P = loadProgress();
+
+/* =========================================================
+   VOICE (free browser features)
+   ========================================================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, micError = "";
+function updateMic(){
+  const b = document.getElementById("mic"); if (!b) return;
+  b.classList.toggle("on", listening);
+  b.querySelector(".lbl").textContent = listening ? "Stop" : "Speak";
+  const e = document.getElementById("micerr"); if (e) { e.textContent = micError; e.hidden = !micError; }
+}
+
+/* ---------- microphone diagnosis ---------- */
+function browserName(){
+  const ua = navigator.userAgent;
+  if (navigator.brave) return "Brave";
+  if (/Edg\//.test(ua)) return "Edge";
+  if (/OPR\//.test(ua)) return "Opera";
+  if (/Firefox\//.test(ua)) return "Firefox";
+  if (/Chrome\//.test(ua)) return "Chrome";
+  if (/Safari\//.test(ua)) return "Safari";
+  return "this browser";
+}
+function inFrame(){ try { return window.self !== window.top; } catch(e){ return true; } }
+let micReady = false;
+async function ensureMic(){
+  if (micReady) return "";
+  if (location.protocol === "file:") return "You opened this file directly from your computer (the address starts with file://). Browsers block the microphone for local files. Put the file online (for example by dragging it onto app.netlify.com/drop) and open the https:// link.";
+  if (!window.isSecureContext) return "This page isn’t on a secure https:// address, so the browser blocks the microphone. Open it through an https:// link.";
+  if (inFrame()) return "This page is showing inside another window (such as a chat preview), which isn’t allowed to use the microphone. Open it in its own Chrome or Edge tab instead.";
+  const b = browserName();
+  if (!SR) return `${b} doesn’t support voice typing. Open this page in Google Chrome or Microsoft Edge.`;
+  if (b === "Brave" || b === "Opera") return `${b} turns off the speech service this page uses, even when the microphone is allowed. Open this page in Google Chrome or Microsoft Edge.`;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return "";
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    stream.getTracks().forEach(t => t.stop());
+    micReady = true; return "";
+  } catch(e) {
+    const n = e && e.name;
+    if (n === "NotAllowedError" || n === "SecurityError") return `The microphone is blocked for this site. Click the icon to the left of the web address, set Microphone to Allow, and reload. If it is already set to Allow, your computer may be blocking ${b}: on Windows open Settings › Privacy & security › Microphone and turn on access for desktop apps; on a Mac open System Settings › Privacy & Security › Microphone and switch on ${b}. Then restart ${b}.`;
+    if (n === "NotFoundError" || n === "OverconstrainedError") return "No microphone was found. Plug in a headset or check that your microphone is connected and selected in your computer’s sound settings.";
+    if (n === "NotReadableError" || n === "AbortError") return "The microphone is being used by another app (for example Zoom, Teams or Meet). Close that app or its call, then try again.";
+    return "The microphone couldn’t be started ("+(n||"unknown error")+"). You can type your answer instead.";
+  }
+}
+async function startListening(){
+  if (!SR) { micError = await ensureMic(); updateMic(); return; }
+  const problem = await ensureMic();
+  if (problem) { micError = problem; listening = false; updateMic(); return; }
+  startRecognition();
+}
+function startRecognition(){
+  try { speechSynthesis.cancel(); } catch(e){}
+  micError = "";
+  rec = new SR(); rec.lang = P.lang; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) {
+        const ta = document.getElementById("answer");
+        if (ta) { ta.value = (ta.value.trim() ? ta.value.trim()+" " : "") + r[0].transcript.trim(); updateSend(); }
+      } else interim += r[0].transcript;
+    }
+    const p = document.getElementById("partial"); if (p) p.textContent = interim;
+  };
+  rec.onerror = e => {
+    if (e.error === "not-allowed") { micReady = false; micError = "The browser refused the microphone. Click the icon to the left of the web address, set Microphone to Allow, then reload the page."; }
+    else if (e.error === "service-not-allowed") micError = `${browserName()} has turned off its speech service. Open this page in Google Chrome or Microsoft Edge.`;
+    else if (e.error === "audio-capture") micError = "No microphone was found, or another app is using it. Check your microphone and close Zoom, Teams or Meet if they’re open.";
+    else if (e.error === "no-speech") micError = "No speech heard. Press Speak and try again.";
+    else if (e.error === "network") micError = "Voice input needs an internet connection. You can type your answer instead.";
+    updateMic();
+  };
+  rec.onend = () => { listening = false; const p = document.getElementById("partial"); if (p) p.textContent = ""; updateMic(); };
+  try { rec.start(); listening = true; } catch(e) { listening = false; }
+  updateMic();
+}
+function stopListening(){ try { rec && rec.stop(); } catch(e){} }
+
+let voices = [];
+function loadVoices(){ try { voices = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch(e){ voices = []; } }
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+let talkTimer = null;
+function setTalking(on){ const c = document.getElementById("chr"); if (c) c.classList.toggle("talking", on); }
+function fakeTalk(text){ clearTimeout(talkTimer); setTalking(true); talkTimer = setTimeout(()=>setTalking(false), Math.min(7000, 55*text.length)); }
+function say(text, who){
+  if (!P.voice || !("speechSynthesis" in window) || listening) { fakeTalk(text); return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const pref = voices.filter(v => v.lang.replace("_","-").toLowerCase() === P.lang.toLowerCase());
+    const pool = pref.length > 1 ? pref : voices;
+    if (pool.length) u.voice = pool[who.v % pool.length];
+    u.lang = (u.voice && u.voice.lang) || P.lang; u.pitch = who.pitch; u.rate = 1;
+    u.onstart = () => { clearTimeout(talkTimer); setTalking(true); };
+    u.onend = u.onerror = () => setTalking(false);
+    fakeTalk(text);
+    speechSynthesis.speak(u);
+  } catch(e){ fakeTalk(text); }
+}
+function silence(){ try { speechSynthesis.cancel(); } catch(e){} clearTimeout(talkTimer); setTalking(false); stopListening(); }
+
+
+/* =========================================================
+   ARTWORK (original illustrations drawn in SVG)
+   ========================================================= */
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(markup, cls, viewBox, par){
+  const t = document.createElement("template");
+  t.innerHTML = `<svg xmlns="${NS}" viewBox="${viewBox}" ${par||""} class="${cls}" aria-hidden="true">${markup}</svg>`;
+  return t.content.firstElementChild;
+}
+function characterSVG(who, mood){
+  const L = who.look, sk = L.skin, hc = L.hc, shirt = who.color;
+  const brows = mood === "weak" ? ["M70 90 L90 96","M110 96 L130 90"] : mood === "good" ? ["M71 89 Q80 85 90 89","M110 89 Q120 85 129 89"] : ["M71 92 L90 92","M110 92 L129 92"];
+  const mouth = mood === "weak" ? "M88 144 Q100 137 112 144" : mood === "good" ? "M85 137 Q100 151 115 137" : "M88 140 Q100 146 112 140";
+  let back = "", front = "";
+  if (L.hair === "long") { back = `<path d="M48 104 Q46 44 100 44 Q154 44 152 104 L158 200 Q100 212 42 200 Z" fill="${hc}"/>`; front = `<path d="M51 104 Q53 50 100 50 Q147 50 149 104 Q138 70 104 66 Q80 80 51 104Z" fill="${hc}"/>`; }
+  else if (L.hair === "bob") { back = `<path d="M46 104 Q44 44 100 44 Q156 44 154 104 L154 150 Q100 160 46 150 Z" fill="${hc}"/>`; front = `<path d="M50 108 Q52 50 100 50 Q148 50 150 108 Q142 72 100 68 Q60 72 50 108Z" fill="${hc}"/>`; }
+  else if (L.hair === "bun") { back = `<circle cx="100" cy="42" r="20" fill="${hc}"/>`; front = `<path d="M51 100 Q52 50 100 50 Q148 50 149 100 Q136 70 100 68 Q64 70 51 100Z" fill="${hc}"/>`; }
+  else { front = `<path d="M52 98 Q50 50 100 50 Q150 50 148 98 Q144 70 100 68 Q58 70 52 98Z" fill="${hc}"/>`; }
+  const glasses = L.glasses ? `<g fill="none" stroke="#2A2A2A" stroke-width="2.5"><rect x="69" y="99" width="25" height="18" rx="6"/><rect x="106" y="99" width="25" height="18" rx="6"/><path d="M94 107 L106 107"/></g>` : "";
+  const markup = `
+    ${back}
+    <path d="M14 260 Q16 192 100 186 Q184 192 186 260 Z" fill="${shirt}"/>
+    <path d="M84 184 L100 206 L116 184 Z" fill="#FFFFFF" opacity=".9"/>
+    <rect x="86" y="150" width="28" height="40" rx="8" fill="${sk}"/>
+    <path d="M90 190 L100 236 L110 190" fill="none" stroke="#2B3A47" stroke-width="2.5"/>
+    <rect x="91" y="232" width="18" height="24" rx="3" fill="#FFFFFF" stroke="#2B3A47" stroke-width="1.5"/>
+    <ellipse cx="52" cy="112" rx="7" ry="11" fill="${sk}"/><ellipse cx="148" cy="112" rx="7" ry="11" fill="${sk}"/>
+    <ellipse cx="100" cy="108" rx="48" ry="56" fill="${sk}"/>
+    ${front}
+    <g fill="none" stroke="${hc === "#9A9A9A" ? "#6E6E6E" : hc}" stroke-width="3.5" stroke-linecap="round"><path d="${brows[0]}"/><path d="${brows[1]}"/></g>
+    <g class="blink"><ellipse cx="82" cy="108" rx="4.5" ry="5.5" fill="#1E1E1E"/><ellipse cx="118" cy="108" rx="4.5" ry="5.5" fill="#1E1E1E"/></g>
+    ${glasses}
+    <path d="M100 112 Q96 124 101 127" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2" stroke-linecap="round"/>
+    <path class="m-shut" d="${mouth}" fill="none" stroke="#6B2E2E" stroke-width="3" stroke-linecap="round"/>
+    <ellipse class="m-open" cx="100" cy="141" rx="9" ry="6" fill="#6B2E2E"/>`;
+  const svg = svgEl(markup, "chr", "0 0 200 260");
+  svg.id = "chr";
+  return svg;
+}
+const FLOOR_LABELS = ["G","1","2","3","4"];
+function sceneLayers(floor, step){
+  const wall = (c) => `<rect width="800" height="450" fill="${c}"/>`;
+  let bg = "", fg = "";
+  if (floor === 1) {
+    bg = wall("#EBDCC8") + `<rect y="330" width="800" height="120" fill="#B98E64"/>
+      <rect x="40" y="60" width="200" height="130" rx="6" fill="#2F4A3A"/><g stroke="#E8E2D0" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="M65 95 H165"/><path d="M65 120 H200"/><path d="M65 145 H150"/><path d="M65 170 H185"/></g>
+      ${[300,420,540,660].map(x=>`<path d="M${x} 0 V70" stroke="#3A3A3A" stroke-width="2"/><path d="M${x-26} 96 Q${x} 62 ${x+26} 96 Z" fill="#F2B33D"/>`).join("")}
+      <rect x="560" y="230" width="210" height="110" fill="#8B5E3C"/><rect x="590" y="170" width="70" height="60" rx="6" fill="#B8BEC4"/><rect x="605" y="190" width="40" height="14" rx="3" fill="#2B3A47"/>
+      <rect x="690" y="200" width="22" height="30" rx="3" fill="#FFFFFF"/><rect x="720" y="205" width="22" height="25" rx="3" fill="#FFFFFF"/>
+      <ellipse cx="80" cy="300" rx="34" ry="44" fill="#4E8A5A"/><rect x="66" y="320" width="28" height="30" fill="#7A5236"/>`;
+  } else if (floor === 2) {
+    bg = wall("#DCE3E9") + `<rect x="60" y="70" width="300" height="170" rx="4" fill="#FFFFFF" stroke="#9AA6B0" stroke-width="4"/>
+      <g fill="none" stroke-width="4" stroke-linecap="round"><path d="M90 110 H230" stroke="#2F6E8F"/><path d="M90 140 H300" stroke="#2F6E8F"/><path d="M90 170 H200" stroke="#B5452B"/><path d="M240 165 L270 195 L320 125" stroke="#2E7D5B"/></g>
+      <rect x="520" y="50" width="230" height="230" fill="#A9C7DD"/>${Array.from({length:12},(_,i)=>`<rect x="520" y="${54+i*19}" width="230" height="8" fill="#EEF2F5" opacity=".85"/>`).join("")}`;
+    fg = `<path d="M0 390 L120 340 H680 L800 390 V450 H0 Z" fill="#6B4F3A"/><path d="M120 340 H680 L800 390 H0 Z" fill="#7E5E45"/><rect x="150" y="352" width="60" height="8" rx="3" fill="#E9EEF2"/><rect x="580" y="350" width="30" height="20" rx="3" fill="#FFFFFF"/>`;
+  } else if (floor === 3) {
+    bg = wall("#E4E0EC") + `<rect x="520" y="60" width="230" height="200" fill="#9EC3E0"/><g fill="#7E93A8">${[530,570,600,640,680,715].map((x,i)=>`<rect x="${x}" y="${140+(i%3)*25}" width="30" height="${120-(i%3)*25}"/>`).join("")}</g><rect x="520" y="60" width="230" height="200" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+      <circle cx="120" cy="110" r="38" fill="#FFFFFF" stroke="#2B3A47" stroke-width="4"/><path d="M120 110 V86 M120 110 L138 118" stroke="#2B3A47" stroke-width="4" stroke-linecap="round"/>
+      <rect x="60" y="200" width="150" height="10" fill="#8B6B4E"/><rect x="72" y="168" width="20" height="32" fill="#B5452B"/><rect x="96" y="160" width="18" height="40" fill="#2F6E8F"/><rect x="118" y="172" width="22" height="28" fill="#2E7D5B"/>`;
+    fg = `<rect x="0" y="360" width="800" height="90" fill="#5C4433"/><rect x="0" y="350" width="800" height="16" fill="#76583F"/>
+      <rect x="560" y="268" width="140" height="84" rx="6" fill="#1E262E"/><rect x="568" y="276" width="124" height="66" rx="3" fill="#5E7FA0"/><rect x="620" y="352" width="20" height="6" fill="#1E262E"/>
+      <rect x="110" y="300" width="40" height="52" rx="4" fill="#D9D3C7"/><ellipse cx="130" cy="290" rx="28" ry="26" fill="#4E8A5A"/>`;
+  } else if (floor === 4) {
+    bg = wall("#D5DBE0") + `<rect x="250" y="40" width="300" height="170" rx="6" fill="#1E262E"/><rect x="262" y="52" width="276" height="146" fill="#F4F6F8"/>
+      <g fill="#2F6E8F">${[0,1,2,3,4].map(i=>`<rect x="${290+i*48}" y="${170-[40,70,55,95,25][i]}" width="28" height="${[40,70,55,95,25][i]}"/>`).join("")}</g><rect x="${290+4*48}" y="145" width="28" height="25" fill="#B5452B"/>
+      <g stroke="#FFFFFF" stroke-width="3" opacity=".7">${[40,130,620,710].map(x=>`<path d="M${x} 0 V450"/>`).join("")}</g>`;
+    fg = `<path d="M0 380 L180 330 H620 L800 380 V450 H0 Z" fill="#3E4A54"/><path d="M180 330 H620 L800 380 H0 Z" fill="#56636E"/><rect x="220" y="345" width="50" height="30" rx="4" fill="#E9EEF2"/><circle cx="560" cy="355" r="10" fill="#FFFFFF"/>`;
+  } else if (floor === 5) {
+    const lbl = FLOOR_LABELS[Math.min(step, FLOOR_LABELS.length-1)];
+    bg = `<defs><linearGradient id="steel" x1="0" x2="1"><stop offset="0" stop-color="#A9B3BB"/><stop offset=".5" stop-color="#D6DCE1"/><stop offset="1" stop-color="#A9B3BB"/></linearGradient></defs>
+      <rect width="800" height="450" fill="url(#steel)"/><rect x="0" y="0" width="140" height="450" fill="#9CA6AE"/><rect x="660" y="0" width="140" height="450" fill="#9CA6AE"/>
+      <rect x="300" y="18" width="200" height="54" rx="6" fill="#111A21"/><text x="400" y="58" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-size="40" font-weight="700" fill="#F2B33D">${lbl}</text><path d="M470 45 l-10 -12 l-10 12 Z" fill="#F2B33D"/>
+      <rect x="690" y="150" width="70" height="170" rx="8" fill="#7E8890"/>${[0,1,2,3,4].map(i=>`<circle cx="725" cy="${180+i*30}" r="10" fill="${i===4?"#F2B33D":"#D6DCE1"}"/>`).join("")}
+      <rect x="0" y="300" width="140" height="10" fill="#C9D0D6"/><rect x="660" y="300" width="140" height="10" fill="#C9D0D6"/><rect y="420" width="800" height="30" fill="#5E676E"/>`;
+  } else {
+    bg = wall("#2F3A44") + `<rect x="190" y="28" width="420" height="320" rx="10" fill="#111A21"/>
+      <rect x="200" y="40" width="400" height="300" fill="#C9B79C"/>${[0,1,2].map(r=>`<rect x="220" y="${70+r*85}" width="360" height="8" fill="#7A5A3C"/>`+[0,1,2,3,4,5,6,7,8].map(i=>`<rect x="${232+i*38}" y="${30+r*85}" width="${14+(i%3)*5}" height="40" fill="${["#B5452B","#2F6E8F","#2E7D5B","#E3C16F"][(i+r)%4]}"/>`).join("")).join("")}
+      <rect x="370" y="348" width="60" height="40" fill="#111A21"/><rect x="320" y="386" width="160" height="10" rx="4" fill="#111A21"/>
+      <rect x="0" y="400" width="800" height="50" fill="#5A4636"/>`;
+    fg = `<rect x="210" y="300" width="150" height="28" rx="4" fill="rgba(0,0,0,.6)"/><text x="222" y="320" font-family="Barlow, Arial, sans-serif" font-size="16" fill="#FFFFFF">Klaus Weber, Berlin</text>`;
+  }
+  return { bg, fg };
+}
+
+/* =========================================================
+   UI
+   ========================================================= */
+function el(tag, attrs={}, ...kids){
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v === true) n.setAttribute(k, "");
+    else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+}
+function avatar(who){ const a = el("div",{class:"avatar",text:who.initials}); a.style.background = who.color; return a; }
+const unlocked = f => P.trainer || f === 1 || (P.best[f-1] ?? 0) >= PASS;
+
+let view = "home", S = null;
+function render(){
+  const app = document.getElementById("app"); app.replaceChildren();
+  ({home:renderHome, brief:renderBrief, scene:renderScene, results:renderResults})[view](app);
+  window.scrollTo(0,0);
+}
+
+function renderHome(app){
+  app.append(el("h1",{text:"Floor by Floor"}));
+  app.append(el("p",{class:"lede",text:`Step into the office and work your way up, one conversation at a time. On each floor you meet a character in a real workplace situation: answer them out loud, watch how they react, then see your score and how to improve. Score ${PASS} or more to unlock the next floor.`}));
+  if (!SR) app.append(el("p",{class:"notice",text:"Voice input isn’t available in this browser, so you’ll type your answers. For voice, open this page in Google Chrome or Microsoft Edge."}));
+
+  const board = el("div",{class:"board"});
+  board.append(el("div",{class:"board-head"}, el("span",{text:"Building directory"}), el("span",{text:"Best score"})));
+  for (const sc of [...SCENARIOS].reverse()) {
+    const open = unlocked(sc.floor), best = P.best[sc.floor], passed = (best ?? 0) >= PASS;
+    board.append(el("button",{class:"floor"+(passed?" passed":""), disabled:!open, "aria-label":`Floor ${sc.floor}, ${sc.title}${open?"":", locked"}`,
+      onclick:()=>{ S = {sc, i:0, answers:[], history:[{who:"char",text:sc.qs[0].q}], done:false, mood: sc.floor===4 ? "weak" : "neutral"}; view="brief"; render(); }},
+      el("div",{class:"btn-num",text:String(sc.floor)}),
+      el("div",{}, el("div",{class:"f-title",text:sc.title}), el("div",{class:"f-meta",text:`${sc.place}, with ${sc.who.name} (${sc.who.role})`})),
+      el("div",{class:"f-status",text: best != null ? best+" / 100" : (open ? "Start" : "Locked")})));
+  }
+  app.append(board);
+
+  const xp = Object.values(P.best).reduce((a,b)=>a+b,0);
+  const cleared = SCENARIOS.filter(s => (P.best[s.floor]??0) >= PASS).length;
+  app.append(el("div",{class:"stats"},
+    el("div",{class:"stat"}, el("b",{text:String(xp)}), el("span",{text:"XP earned"})),
+    el("div",{class:"stat"}, el("b",{text:`${cleared}/${SCENARIOS.length}`}), el("span",{text:"Floors cleared"})),
+    el("div",{class:"stat"}, el("b",{text:String(P.attempts)}), el("span",{text:"Conversations"}))));
+  const bd = el("div",{class:"badges"});
+  for (const [n,on] of [["First words",P.attempts>0],["No ums",P.fluent],["Cool head",(P.best[4]??0)>=PASS],["Elevator pitch",(P.best[5]??0)>=PASS],["Global voice",(P.best[6]??0)>=PASS],["Top floor",cleared===SCENARIOS.length]])
+    bd.append(el("span",{class:"badge"+(on?"":" off"),text:(on?"★ ":"☆ ")+n}));
+  app.append(bd);
+
+  const langSel = el("select",{id:"lang"});
+  for (const [v,l] of [["en-IN","English (India)"],["en-US","English (US)"],["en-GB","English (UK)"]]) { const o = el("option",{value:v,text:l}); if (v===P.lang) o.selected = true; langSel.append(o); }
+  langSel.addEventListener("change",()=>{ P.lang = langSel.value; saveProgress(); });
+  const voiceCb = el("input",{type:"checkbox",id:"voiceon"}); voiceCb.checked = !!P.voice;
+  voiceCb.addEventListener("change",()=>{ P.voice = voiceCb.checked; saveProgress(); });
+  const tr = el("input",{type:"checkbox",id:"trainer"}); tr.checked = !!P.trainer;
+  tr.addEventListener("change",()=>{ P.trainer = tr.checked; saveProgress(); render(); });
+  app.append(el("div",{class:"settings"},
+    el("label",{for:"lang"},"Speech recognition accent:", langSel),
+    el("label",{for:"voiceon"}, voiceCb, "Characters speak their lines aloud"),
+    el("label",{for:"trainer"}, tr, "Trainer mode: unlock all floors"),
+    el("div",{}, el("button",{class:"ghost",text:"Test my microphone",onclick:async (e)=>{
+        const out = document.getElementById("mictest"); out.textContent = "Checking… allow the microphone if your browser asks.";
+        const p = await ensureMic();
+        out.className = p ? "err" : ""; out.style.color = p ? "" : "var(--good)";
+        out.textContent = p || `Microphone works in ${browserName()}. You’re ready to answer by voice.`;
+      }}), el("p",{id:"mictest",style:"margin:8px 0 0;max-width:62ch"})),
+    el("button",{class:"linkbtn",text:"Reset my progress",onclick:()=>{ if (confirm("Reset all scores and badges on this device?")) { const keep = {lang:P.lang, voice:P.voice}; P = {best:{},attempts:0,fluent:false,trainer:false,...keep}; saveProgress(); render(); } }})));
+}
+
+function renderBrief(app){
+  const sc = S.sc;
+  app.append(el("button",{class:"back",text:"‹ Back to directory",onclick:()=>{view="home";render();}}));
+  app.append(el("div",{class:"place",text:`Floor ${sc.floor}: ${sc.place}`}));
+  app.append(el("h1",{text:sc.title}));
+  app.append(el("div",{class:"person"}, avatar(sc.who), el("div",{}, el("b",{text:sc.who.name}), el("span",{text:sc.who.role}))));
+  app.append(el("div",{class:"brief"},
+    el("section",{}, el("h3",{text:"The situation"}), el("p",{text:sc.setting})),
+    el("section",{}, el("h3",{text:"Your goal"}), el("p",{text:sc.goal})),
+    el("section",{}, el("h3",{text:"What you’re scored on"}), el("p",{text:`${sc.focus}. Tone expected: ${sc.formality.toLowerCase()}. You’ll answer ${sc.qs.length} questions.`}))));
+  app.append(el("p",{class:"lede",text: SR ? "Press Speak to answer out loud, press it again when you finish, fix anything that was misheard, then send." : "Type your answers the way you would say them out loud."}));
+  app.append(el("button",{class:"primary",text:"Start conversation",onclick:()=>{ view="scene"; render(); say(sc.qs[0].q, sc.who); }}));
+}
+
+function renderScene(app){
+  const sc = S.sc;
+  app.append(el("div",{class:"scene-top"},
+    el("button",{class:"back",style:"margin:0",text:"‹ Leave",onclick:()=>{ silence(); view="home"; render(); }}),
+    el("div",{class:"turns",text:`${sc.place}: question ${Math.min(S.i+1, sc.qs.length)} of ${sc.qs.length}`}),
+    el("button",{class:"sound",text:"Repeat",title:"Hear the last line again",onclick:()=>{ const last=[...S.history].reverse().find(m=>m.who==="char"); last && say(last.text, sc.who); }})));
+  app.append(el("p",{class:"goal",text:"Your goal: "+sc.goal}));
+
+  const layers = sceneLayers(sc.floor, S.i);
+  const stage = el("div",{class:"stage",role:"img","aria-label":`${sc.who.name} in the ${sc.place.toLowerCase()}`});
+  stage.append(svgEl(layers.bg, "layer", "0 0 800 450", 'preserveAspectRatio="xMidYMid slice"'));
+  const cw = el("div",{class:"charwrap"}); const chr = characterSVG(sc.who, S.mood || "neutral");
+  if (S.reacted) { chr.classList.add("react"); S.reacted = false; }
+  cw.append(chr);
+  if (sc.floor === 6) { const win = el("div",{class:"callwin"}); win.append(cw); stage.append(win); } else stage.append(cw);
+  if (layers.fg) stage.append(svgEl(layers.fg, "layer", "0 0 800 450", 'preserveAspectRatio="xMidYMid slice"'));
+  app.append(stage);
+
+  const lastChar = [...S.history].reverse().find(m=>m.who==="char");
+  const lastMe = [...S.history].reverse().find(m=>m.who==="me");
+  const dlg = el("div",{class:"dialog","aria-live":"polite"},
+    el("div",{class:"nameplate"}, sc.who.name, el("span",{text:sc.who.role})),
+    lastMe && !S.done ? el("p",{class:"youchip",text:"You: “"+lastMe.text+"”"}) : null,
+    el("p",{text:lastChar ? lastChar.text : ""}));
+  app.append(dlg);
+
+  if (S.history.length > 1) {
+    const chat = el("div",{class:"chat"});
+    for (const m of S.history) chat.append(m.who==="me"
+      ? el("div",{class:"msg me"}, el("div",{}, el("div",{class:"who",style:"text-align:right",text:"You"}), el("div",{class:"bubble",text:m.text})))
+      : el("div",{class:"msg"}, avatar(sc.who), el("div",{}, el("div",{class:"who",text:sc.who.name}), el("div",{class:"bubble",text:m.text}))));
+    app.append(el("details",{class:"log"}, el("summary",{text:"Conversation so far"}), chat));
+  }
+
+  if (S.done) {
+    app.append(el("div",{class:"composer"}, el("button",{class:"primary",text:"See my results",onclick:finish})));
+  } else {
+    const ta = el("textarea",{id:"answer",placeholder:"Your answer…","aria-label":"Your answer"});
+    ta.addEventListener("input",updateSend);
+    ta.addEventListener("keydown",e=>{ if (e.key==="Enter" && (e.ctrlKey||e.metaKey)) send(); });
+    const mic = SR ? el("button",{class:"mic",id:"mic",onclick:()=> listening ? stopListening() : startListening()}, el("span",{class:"dot"}), el("span",{class:"lbl",text:"Speak"})) : null;
+    app.append(el("div",{class:"composer"}, ta, el("div",{class:"partial",id:"partial"}), el("p",{class:"err",id:"micerr",hidden:true}),
+      el("div",{class:"row"}, mic, el("button",{class:"primary",id:"send",disabled:true,text:"Send answer",onclick:send}))));
+  }
+}
+function updateSend(){ const b=document.getElementById("send"), ta=document.getElementById("answer"); if (b&&ta) b.disabled = !ta.value.trim(); }
+
+function send(){
+  const ta = document.getElementById("answer"); if (!ta || !ta.value.trim()) return;
+  stopListening();
+  const sc = S.sc, q = sc.qs[S.i], text = ta.value.trim();
+  const a = scoreAnswer(sc, q, text);
+  S.answers.push(a); S.history.push({who:"me", text});
+  const ok = a.content >= .5 && a.w >= q.min * .6 && !a.blame.length && !a.rude.length;
+  S.mood = ok ? "good" : "weak"; S.reacted = true;
+  let react = (ok ? sc.good : sc.weak)[S.i % 4];
+  if (a.idioms.length && sc.checkIdioms) react = `Sorry, I don’t know this expression, “${a.idioms[0]}”. What do you mean exactly? Anyway.`;
+  if (sc.strictLength && a.w > q.max * 1.3) react = "Ah, we’re almost at my floor, so let me be quick.";
+  S.i++;
+  const line = S.i < sc.qs.length ? `${react} ${sc.qs[S.i].q}` : `${react} ${sc.closing}`;
+  if (S.i >= sc.qs.length) S.done = true;
+  S.history.push({who:"char", text:line});
+  render(); say(line, sc.who);
+}
+
+function finish(){
+  silence();
+  const sc = S.sc, r = scoreFloor(sc, S.answers);
+  S.result = r; S.prevBest = P.best[sc.floor];
+  P.best[sc.floor] = Math.max(S.prevBest ?? 0, r.overall);
+  P.attempts++;
+  if (r.fillers === 0 && r.avgWords >= 10) P.fluent = true;
+  saveProgress();
+  view = "results"; render();
+}
+
+function renderResults(app){
+  const sc = S.sc, r = S.result, passed = r.overall >= PASS;
+  app.append(el("button",{class:"back",text:"‹ Back to directory",onclick:()=>{view="home";render();}}));
+  app.append(el("div",{class:"place",text:`Floor ${sc.floor}: ${sc.place}`}));
+  app.append(el("h1",{text: passed ? "Floor cleared" : "Not quite yet"}));
+  app.append(el("div",{class:"score"}, el("b",{text:String(r.overall)}),
+    el("span",{text: passed ? (sc.floor < SCENARIOS.length ? `Floor ${sc.floor+1} unlocked` : "You’ve reached the top floor") : `Score ${PASS} to unlock the next floor`})));
+  const verdict = r.overall >= 85 ? "Excellent. You handled this like a seasoned professional." :
+                  r.overall >= 70 ? "Strong conversation. A few small changes will make it excellent." :
+                  r.overall >= PASS ? "Good enough to move up. Check the tips below to polish it." :
+                  "You’re on your way. Read the tips and the example answers, then try again.";
+  if (S.prevBest != null && r.overall > S.prevBest) app.append(el("p",{class:"verdict",style:"margin-bottom:6px",text:`New best, up from ${S.prevBest}.`}));
+  app.append(el("p",{class:"verdict",text:verdict}));
+
+  const res = el("div",{class:"res"});
+  const dims = el("div",{class:"dims"});
+  for (const d of r.dims) {
+    const s = Math.round(d.v*10);
+    const bar = el("div",{class:"bar"}, el("i",{})); bar.firstChild.style.width = (s*10)+"%";
+    dims.append(el("div",{class:"dim"}, el("div",{class:"dim-head"}, el("span",{text:d.name}), el("span",{text:s+" / 10"})), bar, el("p",{text:d.note})));
+  }
+  res.append(dims);
+  res.append(el("div",{class:"speech"},
+    el("div",{class:"stat"}, el("b",{text:String(r.avgWords)}), el("span",{text:"Words per answer"})),
+    el("div",{class:"stat"}, el("b",{text:String(r.fillers)}), el("span",{text:"Filler words"}))));
+
+  if (r.tips.length) { res.append(el("h2",{text:"Top tips"})); const ul = el("ul"); r.tips.forEach(t=>ul.append(el("li",{text:t}))); res.append(ul); }
+
+  res.append(el("h2",{text:"Answer by answer"}));
+  r.answers.forEach((a,i)=>{
+    const q = sc.qs[i];
+    const checks = el("ul",{class:"checks"});
+    q.points.forEach((p,j)=>checks.append(el("li",{class:a.hits[j]?"hit":"miss",text:p.label})));
+    const d = el("details",{class:"ans"},
+      el("summary",{}, el("span",{text:`Question ${i+1}`}), el("span",{text:Math.round(a.total*100)+" / 100"})),
+      el("p",{class:"q",text:q.q}),
+      el("p",{class:"yours",text:"You said: “"+a.text+"”"}),
+      checks,
+      ...a.flags.map(f=>el("p",{class:"flag",text:f})),
+      el("div",{class:"model"}, el("b",{text:"A strong answer could be"}), el("span",{text:q.model})));
+    if (a.total < .6) d.open = true;
+    res.append(d);
+  });
+  app.append(res);
+
+  const next = SCENARIOS.find(s => s.floor === sc.floor+1);
+  const start = s => { S = {sc:s, i:0, answers:[], history:[{who:"char",text:s.qs[0].q}], done:false, mood: s.floor===4 ? "weak" : "neutral"}; view="brief"; render(); };
+  app.append(el("div",{class:"row",style:"margin-top:32px"},
+    next && unlocked(next.floor) ? el("button",{class:"primary",text:`Go to floor ${next.floor}`,onclick:()=>start(next)}) : null,
+    el("button",{class:"ghost",text:"Retry this floor",onclick:()=>start(sc)}),
+    el("button",{class:"ghost",text:"Back to directory",onclick:()=>{view="home";render();}})));
+}
+
+render();
+</script>
+</body>
+</html>
